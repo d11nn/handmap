@@ -85,14 +85,17 @@ details.help summary { cursor: pointer; color: var(--fg); font-weight: 500; }
 #sheetWrap { position: relative; margin: 0 auto; width: max-content; }
 .ov { position: absolute; inset: 0; pointer-events: none; }
 .ov > * { pointer-events: auto; position: absolute; }
-.selbox { pointer-events: none !important; border: 2px solid var(--focus); border-radius: 10px; background: color-mix(in srgb, var(--focus) 7%, transparent); }
-.hoverbox { pointer-events: none !important; border: 1.5px dashed color-mix(in srgb, var(--focus) 60%, transparent); border-radius: 10px; }
+.selbox { pointer-events: none !important; border: 2px solid var(--focus); border-radius: 6px; background: color-mix(in srgb, var(--focus) 7%, transparent); }
+.hoverbox { pointer-events: none !important; border: 1.5px dashed color-mix(in srgb, var(--focus) 60%, transparent); border-radius: 6px; }
 .plus {
   width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center;
   background: #fff; color: #e5383b; border: 2px solid #e5383b; font: 700 18px/1 var(--font-ui);
   box-shadow: 0 1px 4px rgba(0,0,0,.18); cursor: pointer;
 }
 .plus:hover { background: #e5383b; color: #fff; }
+.plus { cursor: grab; }
+.pull-ghost { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none !important; overflow: visible; }
+body.pulling, body.pulling * { cursor: grabbing !important; }
 .nodebar {
   display: flex; flex-wrap: nowrap; gap: 2px; padding: 4px; border-radius: 10px;
   background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.16); white-space: nowrap;
@@ -310,6 +313,18 @@ function width(s, fs) {
   return w;
 }
 
+function inkV(s, fs) {
+  // real ascent/descent of the drawn glyphs, so selection boxes hug the ink
+  let asc = 0, desc = 0;
+  for (const [p, code] of segments(s)) {
+    mctx.font = code ? `${fs * 0.8}px ${MONO}` : handFont(fs);
+    const m = mctx.measureText(p);
+    asc = Math.max(asc, m.actualBoundingBoxAscent || fs * 0.8);
+    desc = Math.max(desc, m.actualBoundingBoxDescent || fs * 0.15);
+  }
+  return { asc, desc };
+}
+
 /* ---------- drawing primitives ---------- */
 function rng(seed) {
   let a = seed >>> 0;
@@ -407,7 +422,7 @@ function subtreeOuter(n, x, d, side) {
   for (const k of n.kids) r = pick(r, subtreeOuter(k, x + side * (w + HG), d + 1, side));
   return r;
 }
-function place(b, n, x, top, d, opening, side) {
+function place(b, n, x, top, d, opening, side, parentLine = null) {
   const fs = fsize(n, d), H = height(n, d), oh = ownHeight(n, fs, d);
   const btop = top + (H - oh) / 2, w = ownWidth(n, fs, d);
   const left = side > 0 ? x : x - w;
@@ -444,7 +459,18 @@ function place(b, n, x, top, d, opening, side) {
     b.stroke([[nx - side * 20, ny - nfs * 0.45], [nx - side * 8, ny - nfs * 0.3], [nx - side * 18, ny - nfs * 0.05]], RED, 2);
     b.text(nx, ny, n.note, nfs, RED, side > 0 ? "start" : "end", n.line);
   }
-  b.nodes.push({ line: n.line, x: left, y: btop, w, h: oh, cy, side, depth: d, fs, topic: d === 0, img: !!n.img });
+  let by, bh, bx = left, bw = w;
+  if (n.img) {
+    const box = imgBox(n, d), iy = btop + noteH + 6;
+    bx = side > 0 ? left : left + w - box.w; bw = Math.max(box.w, n.t ? width(n.t, capSize(fs)) : 0);
+    by = iy; bh = box.h + (n.t ? capSize(fs) * 1.45 : 0);
+  } else {
+    let asc = 0, desc = 0;
+    for (const part of [n.t, ...(n.chain || [])].filter(Boolean)) { const v = inkV(part, fs); asc = Math.max(asc, v.asc); desc = Math.max(desc, v.desc); }
+    if (n.u) desc = Math.max(desc, fs * 0.22 + 5);
+    by = base - asc; bh = asc + desc;
+  }
+  b.nodes.push({ line: n.line, x: bx, y: by, w: bw, h: bh, cy, side, depth: d, fs, topic: d === 0, img: !!n.img, parent: parentLine });
   const outer = x + side * w;
   if (n.kids.length) {
     const kh = kidsHeight(n, d);
@@ -453,7 +479,7 @@ function place(b, n, x, top, d, opening, side) {
     const spans = [];
     for (const k of n.kids) {
       const hk = height(k, d + 1);
-      const kcy = place(b, k, kx, y, d + 1, false, side);
+      const kcy = place(b, k, kx, y, d + 1, false, side, n.line);
       spans.push([y, y + hk]);
       if (!opening) { b.seed("c" + k.line); curve(b, outer + side * 10, cy, kx - side * 12, kcy); }
       y += hk + VG;
@@ -464,7 +490,7 @@ function place(b, n, x, top, d, opening, side) {
       const bx = (side > 0 ? Math.max(...far) : Math.min(...far)) + side * 24;
       brace(b, bx, spans[0][0] + 4, spans[spans.length - 1][1] - 4, side < 0);
       const bh = height(n.brace, d + 1);
-      place(b, n.brace, bx + side * 64, top + (H - bh) / 2, d + 1, n.brace.kids.length > 1, side);
+      place(b, n.brace, bx + side * 64, top + (H - bh) / 2, d + 1, n.brace.kids.length > 1, side, "brace");
     }
   }
   return cy;
@@ -492,7 +518,7 @@ function layout(doc) {
     let y = -gh / 2;
     for (const t of group) {
       const x = side * (ow / 2 + 200);
-      const cy = place(b, t, x, y, 0, false, side);
+      const cy = place(b, t, x, y, 0, false, side, "root");
       b.seed("root" + t.line);
       curve(b, side * (ow / 2 + 6), 0, x - side * 14, cy);
       y += height(t, 0) + GAP;
@@ -785,11 +811,14 @@ function render() {
     statusEl.textContent = e.message;
   }
 }
-function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function store(k, v) {
+  try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; }
+  catch (e) { return e && e.name === "QuotaExceededError" ? "full" : true; } // storage turned off is not worth a warning
+}
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function persist() {
   store(STORE, src.value);
-  if (!store(STORE_IMG, JSON.stringify(imagesJSON(src.value)))) toast("圖片太多，瀏覽器暫存放不下；請用「儲存」存成 .handmap");
+  if (store(STORE_IMG, JSON.stringify(imagesJSON(src.value))) === "full") toast("圖片太多，瀏覽器暫存放不下；請用「儲存」存成 .handmap");
 }
 function setDocName(name, path) {
   docName = name; docPath = path || null;
@@ -1055,6 +1084,23 @@ const OPS = {
     ls[i] = p.indent + p.brace + (r && r.side > 0 ? "<" : ">") + p.marks + p.rest;
     commit(ls, i);
   },
+  childAt(i, ly) {
+    // insert among the existing children by where the branch was dropped
+    const kids = current.b.nodes.filter(n => n.parent === i).sort((a, b) => a.cy - b.cy);
+    const k = kids.find(n => n.cy > ly);
+    if (!k) { OPS.child(i); return; }
+    const ls = lines();
+    ls.splice(k.line, 0, " ".repeat(indentOf(ls[i]) + 2) + "新分支");
+    commit(ls, k.line, k.line, "all");
+  },
+  topicAt(side, ly) {
+    const tops = current.b.nodes.filter(n => n.parent === "root" && n.side === side).sort((a, b) => a.cy - b.cy);
+    const k = tops.find(n => n.cy > ly);
+    if (!k) { OPS.topic(side); return; }
+    const ls = lines();
+    ls.splice(k.line, 0, (side < 0 ? "<" : ">") + "新主題", "");
+    commit(ls, k.line, k.line, "all");
+  },
   up(i) { siblingSwap(i, -1); },
   down(i) { siblingSwap(i, 1); },
   edit(i) { startEdit(i, "all"); },
@@ -1161,8 +1207,9 @@ function drawOverlay() {
   const s = scale(), { dx, dy } = current;
   const box = (r, cls) => {
     const d = document.createElement("div"); d.className = cls;
-    d.style.left = (r.x + dx) * s - 8 + "px"; d.style.top = (r.y + dy) * s - 4 + "px";
-    d.style.width = r.w * s + 16 + "px"; d.style.height = r.h * s + 8 + "px";
+    const px = 5, py = 3;
+    d.style.left = (r.x + dx) * s - px + "px"; d.style.top = (r.y + dy) * s - py + "px";
+    d.style.width = r.w * s + px * 2 + "px"; d.style.height = r.h * s + py * 2 + "px";
     ov.append(d);
   };
   const plus = (r, side) => {
@@ -1173,8 +1220,9 @@ function drawOverlay() {
     const x = r.root ? (side < 0 ? r.x - 40 : r.x + r.w + 12) : (r.side > 0 ? r.x + r.w + 14 : r.x - 14 - 28 / s);
     b.style.left = (x + dx) * s + (r.root ? 0 : 0) + "px";
     b.style.top = (r.cy + dy) * s - 14 + "px";
-    b.addEventListener("mousedown", ev => ev.preventDefault());
-    b.addEventListener("click", ev => { ev.stopPropagation(); r.root ? OPS.topic(side) : OPS.child(r.line); });
+    b.title += "（點一下，或按住拖出去決定位置）";
+    b.addEventListener("mousedown", ev => startPull(ev, r));
+    b.addEventListener("click", ev => { ev.stopPropagation(); if (suppressClick) return; r.root ? OPS.topic(side) : OPS.child(r.line); });
     ov.append(b);
   };
   const hr = hover != null ? current.b.nodes.find(r => r.line === hover) : null;
@@ -1203,6 +1251,60 @@ function drawOverlay() {
     else OPS[op](i);
   });
 }
+/* pull a branch out of a + handle: a live ink line follows the pointer; drop to place it */
+let pull = null, suppressClick = false;
+function startPull(ev, r) {
+  if (ev.button !== 0) return;
+  ev.preventDefault();
+  const wr = wrap.getBoundingClientRect(), br = ev.currentTarget.getBoundingClientRect();
+  pull = { r, sx: br.left + br.width / 2 - wr.left, sy: br.top + br.height / 2 - wr.top, moved: false, ghost: null };
+  window.addEventListener("mousemove", pullMove);
+  window.addEventListener("mouseup", pullEnd, { once: true });
+}
+function pullMove(ev) {
+  if (!pull) return;
+  const wr = wrap.getBoundingClientRect(), x = ev.clientX - wr.left, y = ev.clientY - wr.top;
+  if (!pull.moved && Math.hypot(x - pull.sx, y - pull.sy) < 8) return;
+  const s = scale(), r = pull.r;
+  if (!pull.moved) {
+    pull.moved = true;
+    document.body.classList.add("pulling");
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    g.setAttribute("class", "pull-ghost");
+    g.innerHTML = `<path fill="none" stroke="${INK}" stroke-width="${Math.max(1.4, 2.4 * s)}" stroke-linecap="round" stroke-dasharray="${6 * s + 2} ${5 * s + 2}"/>` +
+      `<text fill="${RED}" font-family="${FONT}, LXGW WenKai TC, sans-serif"></text>`;
+    $("ov").append(g);
+    pull.ghost = g;
+  }
+  // around the centre, the side follows the pointer
+  let sx = pull.sx, dir = r.side || 1;
+  if (r.root) {
+    const cx = (current.dx) * s; // root centre is at layout x = 0
+    dir = x < cx ? -1 : 1;
+    sx = (dir < 0 ? r.x : r.x + r.w) * s + current.dx * s;
+  }
+  const sy = pull.sy, dx = x - sx;
+  pull.ghost.firstChild.setAttribute("d", `M${sx},${sy} C${sx + dx * 0.45},${sy} ${sx + dx * 0.35},${y} ${x},${y}`);
+  const t = pull.ghost.lastChild, fs = (r.root ? 54 : r.depth === 0 ? 40 : 34) * s;
+  t.textContent = r.root ? "新主題" : "新分支";
+  t.setAttribute("font-size", fs);
+  t.setAttribute("x", x + dir * 8);
+  t.setAttribute("y", y + fs * 0.32);
+  t.setAttribute("text-anchor", dir < 0 ? "end" : "start");
+}
+function pullEnd(ev) {
+  window.removeEventListener("mousemove", pullMove);
+  document.body.classList.remove("pulling");
+  const p = pull; pull = null;
+  if (!p || !p.moved) return; // a plain click: the button's click handler adds the branch
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
+  if (p.ghost) p.ghost.remove();
+  const svg = wrap.querySelector("svg"), rect = svg.getBoundingClientRect(), s = scale();
+  const lx = (ev.clientX - rect.left) / s - current.dx, ly = (ev.clientY - rect.top) / s - current.dy;
+  if (p.r.root) OPS.topicAt(lx < 0 ? -1 : 1, ly);
+  else OPS.childAt(p.r.line, ly);
+}
+
 function hit(ev) {
   const svg = wrap.querySelector("svg");
   if (!svg || !current) return null;
@@ -1218,7 +1320,7 @@ function hit(ev) {
   return best;
 }
 wrap.addEventListener("mousemove", ev => {
-  if (ev.target.closest(".nodebar, .plus, .inline-edit")) return;
+  if (pull || ev.target.closest(".nodebar, .plus, .inline-edit")) return;
   const r = hit(ev), line = r ? r.line : null;
   if (line !== hover) { hover = line; drawOverlay(); }
 });
