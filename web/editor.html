@@ -1,4 +1,4 @@
-<title>Handmap</title>
+<title>HandMap</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,7 +95,8 @@ details.help summary { cursor: pointer; color: var(--fg); font-weight: 500; }
 .plus:hover { background: #e5383b; color: #fff; }
 .plus { cursor: grab; }
 .pull-ghost { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none !important; overflow: visible; }
-body.pulling, body.pulling * { cursor: grabbing !important; }
+body.pulling, body.pulling *, body.panning, body.panning * { cursor: grabbing !important; }
+body.space-pan .stage, body.space-pan .stage * { cursor: grab !important; }
 .nodebar {
   display: flex; flex-wrap: nowrap; gap: 2px; padding: 4px; border-radius: 10px;
   background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.16); white-space: nowrap;
@@ -124,7 +125,7 @@ body.pulling, body.pulling * { cursor: grabbing !important; }
 </style>
 
 <header>
-  <h1>手繪<span>心智圖</span></h1>
+  <h1>Hand<span>Map</span></h1>
   <span id="docname" title="目前的文件"></span>
   <div class="tools">
     <div class="group">
@@ -1326,7 +1327,7 @@ wrap.addEventListener("mousemove", ev => {
 });
 wrap.addEventListener("mouseleave", () => { if (hover != null) { hover = null; drawOverlay(); } });
 wrap.addEventListener("click", ev => {
-  if (ev.target.closest(".nodebar, .plus, .inline-edit")) return;
+  if (suppressClick || spaceDown || ev.target.closest(".nodebar, .plus, .inline-edit")) return;
   const r = hit(ev);
   finishEdit(true);
   select(r ? r.line : null);
@@ -1339,6 +1340,7 @@ wrap.addEventListener("dblclick", ev => {
 });
 stage.addEventListener("keydown", ev => {
   if (editing || ev.target !== stage) return;
+  if (ev.key === " ") { ev.preventDefault(); return; }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z" && !ev.shiftKey) { ev.preventDefault(); undo(); return; }
   if (sel == null) return;
   const r = rec(sel);
@@ -1346,13 +1348,13 @@ stage.addEventListener("keydown", ev => {
   const k = ev.key;
   if (r.root) {
     if (k === "Tab" || k === "Enter") { ev.preventDefault(); OPS.topic(0); }
-    else if (k === "F2" || k === " ") { ev.preventDefault(); OPS.edit(sel); }
+    else if (k === "F2") { ev.preventDefault(); OPS.edit(sel); }
     return;
   }
   if (k === "Tab") { ev.preventDefault(); OPS.child(sel); }
   else if (k === "Enter") { ev.preventDefault(); OPS.sibling(sel); }
   else if (k === "Backspace" || k === "Delete") { ev.preventDefault(); OPS.remove(sel); }
-  else if (k === "F2" || k === " ") { ev.preventDefault(); OPS.edit(sel); }
+  else if (k === "F2") { ev.preventDefault(); OPS.edit(sel); }
   else if (k === "Escape") { select(null); }
   else if (k === "ArrowUp" || k === "ArrowDown") {
     ev.preventDefault();
@@ -1365,9 +1367,57 @@ stage.addEventListener("keydown", ev => {
 $("imgInput").addEventListener("change", async e => {
   if (imageParent != null) { const i = imageParent; imageParent = null; await canvasInsertImages(e.target.files, i); e.target.value = ""; e.stopImmediatePropagation(); }
 }, true);
-$("zin").onclick = () => { zoom = Math.min(2, (zoom == null ? fitScale() : zoom) * 1.25); applyZoom(); };
-$("zout").onclick = () => { zoom = Math.max(0.1, (zoom == null ? fitScale() : zoom) / 1.25); applyZoom(); };
-$("zfit").onclick = () => { zoom = null; applyZoom(); };
+/* zoom keeps the point under the pointer (or the middle of the view) still */
+function setZoom(z, clientX, clientY) {
+  const svg = wrap.querySelector("svg");
+  if (!svg || !current) return;
+  const old = scale();
+  z = Math.max(0.08, Math.min(2.5, z));
+  const sr = stage.getBoundingClientRect(), r = svg.getBoundingClientRect();
+  const ax = clientX == null ? sr.left + stage.clientWidth / 2 : clientX;
+  const ay = clientY == null ? sr.top + stage.clientHeight / 2 : clientY;
+  const px = (ax - r.left) / old, py = (ay - r.top) / old; // sheet point under the anchor
+  zoom = z; applyZoom();
+  const r2 = svg.getBoundingClientRect();
+  stage.scrollLeft += r2.left + px * z - ax;
+  stage.scrollTop += r2.top + py * z - ay;
+}
+$("zin").onclick = () => setZoom(scale() * 1.25);
+$("zout").onclick = () => setZoom(scale() / 1.25);
+$("zfit").onclick = () => { zoom = null; applyZoom(); stage.scrollLeft = 0; stage.scrollTop = 0; };
+stage.addEventListener("wheel", e => {
+  if (!(e.ctrlKey || e.metaKey)) return; // plain wheel / two-finger swipe scrolls; pinch or ⌘-wheel zooms
+  e.preventDefault();
+  setZoom(scale() * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+}, { passive: false });
+
+/* pan the whole canvas: drag with the right (or middle) button, or hold Space and drag */
+let panning = null, spaceDown = false;
+stage.addEventListener("contextmenu", e => { if (e.target.closest("#sheetWrap") || e.target === stage) e.preventDefault(); });
+stage.addEventListener("mousedown", e => {
+  const withSpace = spaceDown && e.button === 0;
+  if (!(e.button === 2 || e.button === 1 || withSpace)) return;
+  if (e.target.closest(".inline-edit")) return;
+  e.preventDefault();
+  panning = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop, moved: false };
+  document.body.classList.add("panning");
+});
+window.addEventListener("mousemove", e => {
+  if (!panning) return;
+  const dx = e.clientX - panning.x, dy = e.clientY - panning.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) panning.moved = true;
+  stage.scrollLeft = panning.sl - dx;
+  stage.scrollTop = panning.st - dy;
+});
+window.addEventListener("mouseup", () => {
+  if (!panning) return;
+  if (panning.moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); }
+  panning = null; document.body.classList.remove("panning");
+});
+window.addEventListener("keydown", e => {
+  if (e.code === "Space" && !editing && document.activeElement !== src && !e.repeat) { spaceDown = true; document.body.classList.add("space-pan"); }
+});
+window.addEventListener("keyup", e => { if (e.code === "Space") { spaceDown = false; document.body.classList.remove("space-pan"); } });
 window.addEventListener("resize", () => { if (zoom == null) applyZoom(); });
 $("savePng").onclick = exportPNG;
 $("savePdf").onclick = exportPDF;

@@ -2,22 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Handmap</string>
-  <key>CFBundleDisplayName</key><string>Handmap</string>
+  <key>CFBundleName</key><string>HandMap</string>
+  <key>CFBundleDisplayName</key><string>HandMap</string>
   <key>CFBundleIdentifier</key><string>io.github.d11nn.handmap</string>
-  <key>CFBundleExecutable</key><string>Handmap</string>
+  <key>CFBundleExecutable</key><string>HandMap</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>
-  <key>CFBundleIconFile</key><string>Handmap</string>
+  <key>CFBundleIconFile</key><string>HandMap</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Handmap · hand-drawn mind maps from an outline</string>
+  <key>NSHumanReadableCopyright</key><string>HandMap · hand-drawn mind maps from an outline</string>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
-      <key>CFBundleTypeName</key><string>Handmap Document</string>
+      <key>CFBundleTypeName</key><string>HandMap Document</string>
       <key>CFBundleTypeRole</key><string>Editor</string>
       <key>LSHandlerRank</key><string>Owner</string>
       <key>LSItemContentTypes</key><array><string>io.github.d11nn.handmap.document</string></array>
@@ -27,7 +27,7 @@
   <array>
     <dict>
       <key>UTTypeIdentifier</key><string>io.github.d11nn.handmap.document</string>
-      <key>UTTypeDescription</key><string>Handmap Document</string>
+      <key>UTTypeDescription</key><string>HandMap Document</string>
       <key>UTTypeConformsTo</key><array><string>public.json</string></array>
       <key>UTTypeTagSpecification</key>
       <dict><key>public.filename-extension</key><array><string>handmap</string></array></dict>

@@ -1,4 +1,4 @@
-// Handmap for macOS: a native window around the web editor (web/editor.html).
+// HandMap for macOS: a native window around the web editor (web/editor.html).
 // The page talks to this app through `window.webkit.messageHandlers.handmap`
 // for save panels, vector PDF export, opening documents and the clipboard.
 import Cocoa
@@ -124,11 +124,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "Handmap"
+        window.title = "HandMap"
         window.minSize = NSSize(width: 760, height: 520)
         window.contentView = web
         window.center()
-        window.setFrameAutosaveName("HandmapMain")
+        window.setFrameAutosaveName("HandMapMain")
         window.makeKeyAndOrderFront(nil)
 
         guard let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") else {
@@ -153,7 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if let out = ProcessInfo.processInfo.environment["HANDMAP_SELFTEST_PDF"] { selfTest(pdf: URL(fileURLWithPath: out)) }
     }
 
-    /// `HANDMAP_SELFTEST_PDF=/tmp/x.pdf Handmap.app/Contents/MacOS/Handmap` renders the example map to a PDF and quits.
+    /// `HANDMAP_SELFTEST_PDF=/tmp/x.pdf HandMap.app/Contents/MacOS/HandMap` renders the example map to a PDF and quits.
     private func selfTest(pdf out: URL) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
             self.web.evaluateJavaScript("JSON.stringify({svg: toSVG(current, true), w: current.W, h: current.H, font: FONT})") { value, error in
@@ -242,7 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             replyHandler(true, nil)
 
         case "title":
-            let title = body["title"] as? String ?? "Handmap"
+            let title = body["title"] as? String ?? "HandMap"
             window.title = title
             window.isDocumentEdited = body["dirty"] as? Bool ?? false
             if let path = body["path"] as? String, !path.isEmpty { window.representedURL = URL(fileURLWithPath: path) }
@@ -321,13 +321,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let main = NSMenu()
 
         let app = NSMenu()
-        app.addItem(item("About Handmap", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        app.addItem(item("About HandMap", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         app.addItem(.separator())
-        app.addItem(item("Hide Handmap", #selector(NSApplication.hide(_:)), "h"))
+        app.addItem(item("Hide HandMap", #selector(NSApplication.hide(_:)), "h"))
         app.addItem(item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         app.addItem(item("Show All", #selector(NSApplication.unhideAllApplications(_:))))
         app.addItem(.separator())
-        app.addItem(item("Quit Handmap", #selector(NSApplication.terminate(_:)), "q"))
+        app.addItem(item("Quit HandMap", #selector(NSApplication.terminate(_:)), "q"))
 
         let file = NSMenu(title: "File")
         file.addItem(item("New", #selector(menuNew), "n"))
@@ -364,7 +364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         windowMenu.addItem(item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"))
         windowMenu.addItem(item("Zoom", #selector(NSWindow.performZoom(_:))))
 
-        for (title, menu) in [("Handmap", app), ("File", file), ("Edit", edit), ("View", view), ("Window", windowMenu)] {
+        for (title, menu) in [("HandMap", app), ("File", file), ("Edit", edit), ("View", view), ("Window", windowMenu)] {
             let top = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             top.submenu = menu
             main.addItem(top)

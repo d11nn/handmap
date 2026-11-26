@@ -1,11 +1,11 @@
 #!/bin/bash
-# Build build/Handmap.app (universal: Apple silicon + Intel), build/handmap.html (open in any browser)
-# and build/Handmap-macOS.zip (for GitHub releases).
+# Build build/HandMap.app (universal: Apple silicon + Intel), build/handmap.html (open in any browser)
+# and build/HandMap-macOS.zip (for GitHub releases).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=build
-APP="$OUT/Handmap.app"
-rm -rf "$APP" "$OUT/Handmap-macOS.zip"
+APP="$OUT/HandMap.app"
+rm -rf "$APP" "$OUT/HandMap-macOS.zip"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
 # 1. the page: editor fragment + example outline, wrapped in a full HTML document
@@ -15,14 +15,14 @@ cp "$OUT/handmap.html" "$APP/Contents/Resources/web/index.html"
 
 # 2. the native shell
 for arch in arm64 x86_64; do
-  swiftc -O -target "$arch-apple-macos12.0" -o "$OUT/Handmap-$arch" macos/main.swift
+  swiftc -O -target "$arch-apple-macos12.0" -o "$OUT/HandMap-$arch" macos/main.swift
 done
-lipo -create -output "$APP/Contents/MacOS/Handmap" "$OUT/Handmap-arm64" "$OUT/Handmap-x86_64"
-rm "$OUT/Handmap-arm64" "$OUT/Handmap-x86_64"
+lipo -create -output "$APP/Contents/MacOS/HandMap" "$OUT/HandMap-arm64" "$OUT/HandMap-x86_64"
+rm "$OUT/HandMap-arm64" "$OUT/HandMap-x86_64"
 cp macos/Info.plist "$APP/Contents/Info.plist"
-cp macos/icon/Handmap.icns "$APP/Contents/Resources/Handmap.icns"
+cp macos/icon/HandMap.icns "$APP/Contents/Resources/HandMap.icns"
 
 # 3. ad-hoc signature (no Apple Developer ID) and a zip for releases
 codesign --force --deep --sign - "$APP"
-ditto -c -k --keepParent "$APP" "$OUT/Handmap-macOS.zip"
+ditto -c -k --keepParent "$APP" "$OUT/HandMap-macOS.zip"
 echo "built $APP"

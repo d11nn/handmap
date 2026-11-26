@@ -1,4 +1,4 @@
-# Handmap
+# HandMap
 
 Hand-drawn mind maps for macOS, in the style of a Notability page: a dotted sheet, a small oval in the
 middle, thin ink branches, red notes and wavy underlines, `}` braces and `→` chains.
@@ -13,10 +13,10 @@ You can build a map two ways, and they stay in sync:
 
 ## Download
 
-1. Download `Handmap-macOS.zip` from [Releases](https://github.com/d11nn/handmap/releases) and unzip it.
-2. Move `Handmap.app` to Applications.
+1. Download `HandMap-macOS.zip` from [Releases](https://github.com/d11nn/handmap/releases) and unzip it.
+2. Move `HandMap.app` to Applications.
 3. The app is not notarized by Apple, so the first time, right-click it and choose **Open**
-   (or run `xattr -dr com.apple.quarantine /Applications/Handmap.app`).
+   (or run `xattr -dr com.apple.quarantine /Applications/HandMap.app`).
 
 Requires macOS 12 or later, Apple silicon or Intel.
 
@@ -29,11 +29,13 @@ Requires macOS 12 or later, Apple silicon or Intel.
 | Click **EOS** (the centre), press the left or right **+** | a new main branch on that side |
 | Click a branch, press its **+** (or **Tab**) | a child branch |
 | **Enter** on a selected branch | a sibling branch |
-| Double-click a node (or **Space** / **F2**) | type its text in place; **Enter** to finish, **Tab** to finish and add a child |
+| Double-click a node (or **F2**) | type its text in place; **Enter** to finish, **Tab** to finish and add a child |
 | The toolbar above a selected node | red text, wavy underline, bigger, side note, `}` summary, arrow chain, code font, image, move up / down, switch side, delete |
 | **Delete** | remove the branch and everything under it |
 | **↑ / ↓** | select the previous / next node |
 | **⌘Z** (canvas focused) | undo the last canvas change |
+| Drag with the **right mouse button** (or middle button, or hold **Space** and drag) | move around the whole canvas |
+| Pinch, or **⌘ + scroll wheel** | zoom in / out around the pointer; **−** / **符合** / **+** zoom around the middle |
 
 Images: use the **圖片** button, paste an image, or drag one onto the outline. Large photos are scaled to 1600 px.
 
@@ -70,7 +72,7 @@ lab4_package                            a main branch (no indent)
 Choose 手札體 (Hannotate TC), 翩翩體 (HanziPen TC) or 霞鶩文楷 (LXGW WenKai TC).
 手札體 and 翩翩體 come with macOS as optional downloads (install them from Font Book if missing).
 Safari's engine normally refuses such fonts, so the app reads the installed face from your Mac at launch and
-hands it to the page; no font files are bundled with Handmap. 霞鶩文楷 loads from Google Fonts.
+hands it to the page; no font files are bundled with HandMap. 霞鶩文楷 loads from Google Fonts.
 
 ## Build from source
 
@@ -80,14 +82,14 @@ Needs the Xcode command line tools (`xcode-select --install`).
 ./scripts/build.sh
 ```
 
-This writes `build/Handmap.app` (universal), `build/Handmap-macOS.zip` and `build/handmap.html`.
+This writes `build/HandMap.app` (universal), `build/HandMap-macOS.zip` and `build/handmap.html`.
 `scripts/make_icon.sh` rebuilds the app icon from `macos/icon/icon.svg` (needs Google Chrome).
 Pushing a tag such as `v0.1.0` runs `.github/workflows/release.yml`, which builds the app and attaches it to a release.
 
 Quick check that the app renders and exports:
 
 ```bash
-HANDMAP_SELFTEST_PDF=/tmp/handmap-test.pdf build/Handmap.app/Contents/MacOS/Handmap
+HANDMAP_SELFTEST_PDF=/tmp/handmap-test.pdf build/HandMap.app/Contents/MacOS/HandMap
 ```
 
 ## Layout
