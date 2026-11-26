@@ -1,0 +1,99 @@
+# EOS
+title: Lab 4 MP3 播放器
+
+原本為何不能播 wav
+  Kernel 只有 ALSA 驅動
+    驅動只看得懂 PCM  >> 要先設定取樣率（hw_params）
+    WAV = PCM + Header  >> 驅動不會讀 header
+  ~User space 沒有播放器
+    沒有 alsa-lib，也沒有 aplay
+    !`cat a.wav > /dev/snd/pcmC0D0p` 行不通
+  要自己寫程式嗎？
+    不用：No source code for this lab
+    !cross-compile 現成原始碼就好
+  no audio player 的意思
+    板子上沒有播放程式的執行檔
+
+lab4_package
+  alsa-lib：ALSA 的 user-space library
+  alsa-utils：ALSA 的 CLI，像 `aplay`、arecord、amixer  >> aplay 把 WAV 送給 ALSA
+  libmad：把 mp3 解壓縮回 PCM
+  libid3tag：讀歌名等 ID3 info
+  zlib：libid3tag 的依賴庫
+  madplay：call libmad 來 decode
+  } +compile seq
+    +zlib -> libid3tag -> libmad -> madplay
+    +alsa-lib -> alsa-utils
+
+音訊播放方式
+  PCM：44100 次/秒 × 16-bit × 2 聲道  >> ≈ 176 KB/s 太大
+  MP3：刪掉聽不到的頻率 + Huffman 壓縮
+  ~喇叭只懂 PCM  >> 所以要把 MP3 解壓回 PCM
+  libmad 解碼
+    Huffman -> 反量化 -> IMDCT -> 合成濾波 -> PCM
+  播放路徑
+    user： madplay -> pipe -> aplay -> alsa-lib
+    kernel： ALSA 驅動 -> DMA -> I2S -> DAC -> 喇叭
+  關鍵指令：`madplay -o wav:- music.mp3 | aplay`  >> stdout 接 stdin
+
+交叉編譯
+  為何在 Ubuntu VM：toolchain 裝在 VM
+  三步驟： configure --host --prefix -> make -> make install
+  ~為何要有順序
+    !後面的 configure 要找前面的 .h / .so
+  注意
+    全部用同一個 PREFIX
+    不用 sudo，重來先 `make distclean`
+    用 `file` 確認是 ARM 執行檔
+  遇到的錯誤
+    scp 失敗
+      !`scp -O`  >> 舊 sshd 只懂舊協定
+    libmad：Thumb mode `rsc`
+      !`CFLAGS="-O2 -marm"`  >> gcc 預設 Thumb-2
+    libmad：-fforce-mem
+      !`sed` 從 configure 刪掉
+    alsa-lib：編譯器猜錯
+      !`CC=arm-linux-gnueabihf-gcc`
+    alsa-utils：udev 權限
+      !`udevrulesdir=$PREFIX/lib/udev/rules.d`
+
+上板 Demo 2.1
+  搬上板：Mac → USB / SD → 板子
+    自動掛在 /run/media/sda1
+    不是 /runmedia，也不能 cd /sda
+  流程： 解壓 -> export -> amixer -> 播放
+  找不到 libmad.so.0
+    !`export LD_LIBRARY_PATH=…/install/lib`
+  路徑 ≠ prefix
+    !`ln -s /home/embedsky/lab4/install /home/ubuntu/lab4/install`  >> alsa.conf 路徑被 prefix 寫死
+  重開機找不到 aplay
+    ~PATH 找執行檔，LD_LIBRARY_PATH 找 .so
+    export 只活在當下的 shell
+    !寫進 `~/.bashrc`
+  成功：`madplay -o wav:- music.mp3 | aplay`
+
+錄音 Demo 2.2
+  /dev/sda 跟麥克風無關：sda 是儲存裝置
+  錄音： `arecord -f cd -d 5 t.wav` -> `aplay t.wav`
+  回放只有雜音
+    Capture 是 0%
+    !`amixer sset 'Capture' 80%`
+  還是滋滋聲
+    VU 停在 9%，講話不會動  >> 訊號根本沒進來
+  ~可能原因
+    dmesg：Unsuitable MicBias resistor
+    MIC_BIAS → 680Ω → 3 段式插孔
+    !bias 太低，有些耳麥推不動
+    4 段式耳麥接腳對不上
+  下一步
+    讀暫存器 0x2a 看 bias 設定
+    三用電表量 tip–sleeve 電壓
+    換 USB 麥克風
+
+報告與 Git
+  報告：md → PDF（30_lab4.pdf，12/3 交 E3）
+  第三章：編譯方式、順序、重點
+  build_pdf.sh、md2html.py 不上傳  >> 寫進 .gitignore
+  GitHub
+    PR #3 已合併
+    lab4-report-update 還沒合併

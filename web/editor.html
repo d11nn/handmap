@@ -1,0 +1,1339 @@
+<title>Handmap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: an outline you type on the left, the hand-drawn sheet on the right, like a notebook beside its page. */
+:root {
+  --bg: #f3f2ef;
+  --panel: #fbfbf9;
+  --fg: #23231f;
+  --muted: #6d6c66;
+  --line: #dcdad3;
+  --stage: #e6e4de;
+  --chip: #efeee9;
+  --ink-red: #d33a3a;
+  --focus: #2f6fdb;
+  --font-ui: "IBM Plex Sans", -apple-system, "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Menlo, "PingFang TC", monospace;
+  --font-hand: "LXGW WenKai TC", "Hannotate TC", "PingFang TC", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1b19; --panel: #232320; --fg: #ecebe6; --muted: #a3a29b; --line: #3a3934;
+    --stage: #121211; --chip: #2d2d29; --ink-red: #f0605e; --focus: #7aa7ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1b19; --panel: #232320; --fg: #ecebe6; --muted: #a3a29b; --line: #3a3934;
+  --stage: #121211; --chip: #2d2d29; --ink-red: #f0605e; --focus: #7aa7ff; color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 14px;
+  display: flex; flex-direction: column; min-height: 0; margin: 0;
+}
+header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line); background: var(--panel);
+}
+h1 { margin: 0; font-family: var(--font-hand); font-size: 24px; font-weight: 700; letter-spacing: 0.02em; }
+h1 span { color: var(--ink-red); }
+#docname { font-size: 12.5px; color: var(--muted); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-left: auto; }
+.group { display: flex; gap: 4px; align-items: center; }
+label.small { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
+select, button {
+  font: inherit; font-size: 13px; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--muted); }
+button.primary { background: var(--fg); color: var(--panel); border-color: var(--fg); }
+button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 38%) 1fr; }
+.editor { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
+.syntaxbar {
+  display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; border-bottom: 1px solid var(--line);
+}
+.syntaxbar .group { gap: 3px; }
+.syntaxbar button { background: var(--chip); border-color: transparent; padding: 4px 8px; font-size: 12.5px; display: inline-flex; gap: 5px; align-items: baseline; }
+.syntaxbar button:hover { border-color: var(--line); }
+.syntaxbar kbd, .syntaxbar .mk { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+.syntaxbar .red { color: var(--ink-red); }
+.syntaxbar .sep { width: 1px; align-self: stretch; background: var(--line); }
+textarea {
+  flex: 1; min-height: 0; resize: none; border: 0; background: transparent; color: var(--fg);
+  font-family: var(--font-mono); font-size: 13.5px; line-height: 1.65; tab-size: 2;
+  padding: 12px max(16px, env(safe-area-inset-left, 0px)); white-space: pre; overflow: auto;
+}
+textarea.dragover { background: color-mix(in srgb, var(--focus) 8%, transparent); }
+.status { font-size: 12px; color: var(--muted); padding: 6px 16px; border-top: 1px solid var(--line); min-height: 18px; }
+.status.err { color: var(--ink-red); }
+details.help { border-top: 1px solid var(--line); padding: 8px 16px 12px; font-size: 12.5px; color: var(--muted); max-height: 40vh; overflow: auto; }
+details.help summary { cursor: pointer; color: var(--fg); font-weight: 500; }
+.help table { border-collapse: collapse; margin-top: 8px; width: 100%; }
+.help td { padding: 3px 6px 3px 0; vertical-align: top; }
+.help code { font-family: var(--font-mono); color: var(--fg); background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+.stage { position: relative; min-width: 0; min-height: 0; overflow: auto; background: var(--stage); padding: 24px; }
+.sheet { display: block; margin: 0 auto; box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.08); background: #fff; }
+.sheet [data-line] { cursor: text; }
+.stage:focus { outline: none; }
+#sheetWrap { position: relative; margin: 0 auto; width: max-content; }
+.ov { position: absolute; inset: 0; pointer-events: none; }
+.ov > * { pointer-events: auto; position: absolute; }
+.selbox { pointer-events: none !important; border: 2px solid var(--focus); border-radius: 10px; background: color-mix(in srgb, var(--focus) 7%, transparent); }
+.hoverbox { pointer-events: none !important; border: 1.5px dashed color-mix(in srgb, var(--focus) 60%, transparent); border-radius: 10px; }
+.plus {
+  width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; color: #e5383b; border: 2px solid #e5383b; font: 700 18px/1 var(--font-ui);
+  box-shadow: 0 1px 4px rgba(0,0,0,.18); cursor: pointer;
+}
+.plus:hover { background: #e5383b; color: #fff; }
+.nodebar {
+  display: flex; flex-wrap: nowrap; gap: 2px; padding: 4px; border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.16); white-space: nowrap;
+}
+.nodebar button { border: 0; background: transparent; padding: 4px 7px; font-size: 12.5px; border-radius: 6px; }
+.nodebar button:hover { background: var(--chip); }
+.nodebar .red { color: var(--ink-red); }
+.nodebar .sep { width: 1px; background: var(--line); margin: 2px 3px; }
+.inline-edit {
+  font-family: var(--font-hand); color: #1c1c1e; background: #fffef6; border: 2px solid var(--focus);
+  border-radius: 6px; padding: 0 6px; outline: none; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+}
+.zoom { position: sticky; top: 0; left: 0; height: 0; display: flex; justify-content: flex-end; gap: 4px; z-index: 3; }
+.zoom button { height: 32px; }
+.zoom button { background: var(--panel); min-width: 34px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--fg); color: var(--panel); padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 5;
+}
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; grid-template-rows: 55vh 60vh; }
+  .editor { border-right: 0; border-bottom: 1px solid var(--line); }
+  .tools { margin-left: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { .toast { transition: opacity .2s; } }
+</style>
+
+<header>
+  <h1>手繪<span>心智圖</span></h1>
+  <span id="docname" title="目前的文件"></span>
+  <div class="tools">
+    <div class="group">
+      <button id="newDoc" type="button" title="新文件（⌘N）">新增</button>
+      <button id="openDoc" type="button" title="開啟 .handmap（⌘O）">開啟</button>
+      <button id="saveDoc" type="button" title="儲存 .handmap（⌘S）">儲存</button>
+    </div>
+    <div class="group">
+      <label class="small" for="font">字體</label>
+      <select id="font">
+        <option value="Hannotate TC">手札體（Mac）</option>
+        <option value="HanziPen TC">翩翩體（Mac）</option>
+        <option value="LXGW WenKai TC">霞鶩文楷（網路字型）</option>
+      </select>
+    </div>
+    <div class="group" aria-label="匯出">
+      <button id="savePng" class="primary" type="button" title="⌘E">PNG</button>
+      <button id="savePdf" type="button" title="⇧⌘E">PDF</button>
+      <button id="saveSvg" type="button">SVG</button>
+      <button id="copyEx" type="button" title="複製後到 excalidraw.com 按 ⌘V">複製到 Excalidraw</button>
+      <button id="saveEx" type="button">Excalidraw 檔</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="editor" aria-label="大綱">
+    <div class="syntaxbar" role="toolbar" aria-label="插入語法">
+      <div class="group">
+        <button type="button" data-act="topic" title="在最後加一個主題">主題</button>
+        <button type="button" data-act="sibling" title="在這個分支後面加同一層（Enter 也會保持縮排）">＋同層</button>
+        <button type="button" data-act="child" title="在這一行底下加一層（⌘Enter）">＋子層 <kbd>⌘↵</kbd></button>
+        <button type="button" data-act="outdent" title="整個分支往上一層（⇧Tab）">← 上一層</button>
+        <button type="button" data-act="indent" title="整個分支往下一層（Tab）">下一層 →</button>
+      </div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="group">
+        <button type="button" data-act="red" title="紅字：解法、重點"><span class="red">紅字</span><span class="mk">!</span></button>
+        <button type="button" data-act="under" title="紅色波浪底線（畫在「：」前的關鍵字）"><span class="red" style="text-decoration: underline wavy">底線</span><span class="mk">~</span></button>
+        <button type="button" data-act="big" title="放大 1.5 倍">放大<span class="mk">+</span></button>
+        <button type="button" data-act="arrow" title="插入箭頭串">箭頭<span class="mk">-&gt;</span></button>
+        <button type="button" data-act="note" title="紅色小箭頭 + 旁註">旁註<span class="mk">&gt;&gt;</span></button>
+        <button type="button" data-act="brace" title="用 } 收起同層的兄弟，接到一個總結">總結<span class="mk">}</span></button>
+        <button type="button" data-act="code" title="等寬字（指令）">指令<span class="mk">`</span></button>
+        <button type="button" data-act="image" title="插入圖片當成子節點（也可以直接貼上或拖進來）">圖片</button>
+      </div>
+    </div>
+    <textarea id="src" spellcheck="false" aria-label="心智圖大綱"></textarea>
+    <input id="imgInput" type="file" accept="image/*" multiple hidden>
+    <input id="docInput" type="file" accept=".handmap,.json,application/json" hidden>
+    <div id="status" class="status" role="status"></div>
+    <details class="help">
+      <summary>大綱語法</summary>
+      <table>
+        <tr><td><code># EOS</code></td><td>中心圓圈的文字</td></tr>
+        <tr><td><code>title: …</code></td><td>右下角的小標</td></tr>
+        <tr><td>縮排兩格</td><td>下一層分支（沒有縮排的是主題）</td></tr>
+        <tr><td><code>!文字</code></td><td>紅字（解法、重點）</td></tr>
+        <tr><td><code>~文字</code></td><td>紅色波浪底線（畫在「：」前面的關鍵字）</td></tr>
+        <tr><td><code>+文字</code></td><td>放大 1.5 倍</td></tr>
+        <tr><td><code>a -&gt; b -&gt; c</code></td><td>手繪箭頭串（「標籤：a -&gt; b」也可以）</td></tr>
+        <tr><td><code>文字 &gt;&gt; 註解</code></td><td>紅色小箭頭 + 旁註</td></tr>
+        <tr><td><code>} 總結</code></td><td>用大括號收起同層的兄弟，接到「總結」</td></tr>
+        <tr><td><code>`code`</code></td><td>等寬字（指令）</td></tr>
+        <tr><td><code>![說明](img:…)</code></td><td>圖片節點（用「圖片」按鈕、貼上或拖進來）</td></tr>
+        <tr><td><code>&lt;主題</code> / <code>&gt;主題</code></td><td>強制放左邊 / 右邊</td></tr>
+        <tr><td><code>// …</code></td><td>註解，不會畫出來</td></tr>
+      </table>
+      <p>點右邊圖上的字或圖片，游標會跳到大綱裡那一行。</p>
+    </details>
+  </section>
+  <section class="stage" id="stage" aria-label="心智圖：點一下選取，按 + 長出分支，雙擊打字" tabindex="0">
+    <div class="zoom">
+      <button id="zout" type="button" aria-label="縮小">−</button>
+      <button id="zfit" type="button">符合</button>
+      <button id="zin" type="button" aria-label="放大">+</button>
+    </div>
+    <div id="sheetWrap"></div>
+  </section>
+</main>
+<div id="toast" class="toast" hidden></div>
+
+<script type="text/plain" id="sample">__SAMPLE__</script>
+<script>
+"use strict";
+const INK = "#1c1c1e", RED = "#e5383b", GREY = "#9a9ca3";
+const HG = 80, VG = 16;
+const MONO = 'Menlo, "IBM Plex Mono", monospace';
+const STORE = "handmap-outline-v1", STORE_IMG = "handmap-images-v1";
+const NATIVE = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.handmap;
+let FONT = "Hannotate TC";
+
+/* ---------- images ---------- */
+const images = new Map(); // id -> {src, w, h, el}
+function newId() { return Math.random().toString(36).slice(2, 8); }
+function loadImage(id, src) {
+  return new Promise(res => {
+    const el = new Image();
+    el.onload = () => { images.set(id, { src, w: el.naturalWidth, h: el.naturalHeight, el }); res(true); };
+    el.onerror = () => res(false);
+    el.src = src;
+  });
+}
+async function fileToDataURL(file) {
+  const src = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  const el = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  if (!el) return null;
+  const MAX = 1600, big = Math.max(el.naturalWidth, el.naturalHeight);
+  if (big <= MAX) return src;
+  const k = MAX / big, c = document.createElement("canvas");
+  c.width = Math.round(el.naturalWidth * k); c.height = Math.round(el.naturalHeight * k);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(el, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.88);
+}
+function usedImageIds(text) { return new Set([...text.matchAll(/\]\(img:([\w-]+)\)/g)].map(m => m[1])); }
+function imagesJSON(text) {
+  const used = usedImageIds(text), out = {};
+  for (const [id, im] of images) if (used.has(id)) out[id] = im.src;
+  return out;
+}
+
+/* ---------- parsing ---------- */
+const IMG_RE = /^!\[([^\]]*)\]\(img:([\w-]+)\)\s*$/;
+function parseOutline(text) {
+  const doc = { root: "EOS", title: "", topics: [] };
+  const stack = [];
+  const lines = text.replace(/\t/g, "  ").split("\n");
+  lines.forEach((raw, li) => {
+    if (!raw.trim() || raw.trim().startsWith("//")) return;
+    const indent = raw.match(/^ */)[0].length;
+    let s = raw.trim();
+    if (indent === 0 && s.startsWith("# ")) { doc.root = s.slice(2).trim() || "EOS"; doc.rootLine = li; return; }
+    if (indent === 0 && /^title\s*:/i.test(s)) { doc.title = s.replace(/^title\s*:/i, "").trim(); return; }
+    const node = { line: li, kids: [] };
+    let isBrace = false;
+    if (s.startsWith("}")) { isBrace = true; s = s.slice(1).trim(); }
+    if (indent === 0 && (s[0] === "<" || s[0] === ">") && s[1] !== ">") { node.side = s[0] === "<" ? -1 : 1; s = s.slice(1).trim(); }
+    while (/^[!~+]/.test(s) && !s.startsWith("![")) {
+      if (s[0] === "!") node.red = true; else if (s[0] === "~") node.u = true; else node.big = true;
+      s = s.slice(1);
+    }
+    s = s.trim();
+    const ni = s.indexOf(" >> ");
+    if (ni >= 0) { node.note = s.slice(ni + 4).trim(); s = s.slice(0, ni).trim(); }
+    else if (s.endsWith(" >>")) s = s.slice(0, -3).trim();
+    const im = s.match(IMG_RE);
+    if (im) { node.img = im[2]; node.t = im[1].trim(); }
+    else if (s.includes(" -> ")) {
+      const parts = s.split(" -> ").map(p => p.trim());
+      const first = parts[0];
+      const ci = Math.max(first.lastIndexOf("："), first.lastIndexOf(": "));
+      if (ci >= 0) { node.t = first.slice(0, ci + 1).trim(); parts[0] = first.slice(ci + 1).trim(); }
+      node.chain = parts.filter(p => p);
+    } else node.t = s;
+    while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
+    if (!stack.length) {
+      if (isBrace) throw new Error(`第 ${li + 1} 行：大括號 } 不能放在第 0 層`);
+      doc.topics.push(node);
+    } else {
+      const parent = stack[stack.length - 1].node;
+      if (isBrace) {
+        if (!parent.kids.length) throw new Error(`第 ${li + 1} 行：} 上面要先有同層的兄弟`);
+        parent.brace = node;
+      } else parent.kids.push(node);
+    }
+    stack.push({ indent, node });
+  });
+  if (!doc.topics.length) throw new Error("至少要有一個主題（沒有縮排的一行）");
+  return doc;
+}
+
+/* ---------- measuring ---------- */
+const mctx = document.createElement("canvas").getContext("2d");
+const wcache = new Map();
+function segments(s) { return (s || "").split("`").map((p, i) => [p, i % 2 === 1]).filter(([p]) => p); }
+function handFont(fs) { return `${fs}px "${FONT}", "LXGW WenKai TC", "PingFang TC", sans-serif`; }
+function width(s, fs) {
+  const key = FONT + "|" + fs + "|" + s;
+  if (wcache.has(key)) return wcache.get(key);
+  let w = 0;
+  for (const [p, code] of segments(s)) {
+    mctx.font = code ? `${fs * 0.8}px ${MONO}` : handFont(fs);
+    w += mctx.measureText(p).width + (code ? fs * 0.2 : 0);
+  }
+  wcache.set(key, w);
+  return w;
+}
+
+/* ---------- drawing primitives ---------- */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; }
+class Board {
+  constructor() { this.prims = []; this.nodes = []; this.minx = this.miny = Infinity; this.maxx = this.maxy = -Infinity; this.r = rng(1); }
+  seed(s) { this.r = rng(hash(s)); }
+  j(a = 1) { return (this.r() * 2 - 1) * a; }
+  grow(x, y) { this.minx = Math.min(this.minx, x); this.maxx = Math.max(this.maxx, x); this.miny = Math.min(this.miny, y); this.maxy = Math.max(this.maxy, y); }
+  text(x, y, s, fs, color = INK, anchor = "start", line = null) {
+    const w = width(s, fs);
+    const lx = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+    this.prims.push({ k: "text", x: lx, y, s, fs, color, w, rot: this.j(0.6), line });
+    this.grow(lx, y - fs); this.grow(lx + w, y + fs * 0.4);
+  }
+  image(x, y, w, h, id, line) { this.prims.push({ k: "image", x, y, w, h, id, line, rot: this.j(0.8) }); this.grow(x, y); this.grow(x + w, y + h); }
+  stroke(pts, color = INK, sw = 2.4) { this.prims.push({ k: "stroke", pts, color, sw }); for (const [x, y] of pts) this.grow(x, y); }
+  ellipse(cx, cy, rx, ry) { this.prims.push({ k: "ellipse", cx, cy, rx, ry, rot: this.j(3) }); this.grow(cx - rx, cy - ry); this.grow(cx + rx, cy + ry); }
+}
+function cubic(p0, p1, p2, p3, n = 22) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    out.push([u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]);
+  }
+  return out;
+}
+function quad(p0, p1, p2, n = 10) {
+  const out = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u*u*p0[0] + 2*u*t*p1[0] + t*t*p2[0], u*u*p0[1] + 2*u*t*p1[1] + t*t*p2[1]]); }
+  return out;
+}
+function curve(b, x0, y0, x1, y1, color = INK) {
+  const dx = x1 - x0;
+  b.stroke(cubic([x0, y0], [x0 + dx * 0.45 + b.j(6), y0 + b.j(4)], [x0 + dx * 0.35, y1 + b.j(4)], [x1, y1 + b.j(2)]), color);
+}
+function arrow(b, x0, y, x1, color = INK) {
+  b.stroke(quad([x0, y + b.j(2)], [(x0 + x1) / 2, y + b.j(5)], [x1, y]), color);
+  b.stroke([[x1 - 12, y - 8 + b.j(1)], [x1, y], [x1 - 12, y + 8 + b.j(1)]], color);
+}
+function brace(b, x, top, bot, opening) {
+  const a = Math.min(18, (bot - top) / 6), s = opening ? -1 : 1, mid = (top + bot) / 2;
+  const pts = [
+    ...quad([x, top], [x + s * a, top], [x + s * a, top + a]),
+    [x + s * a + b.j(1.5), mid - a],
+    ...quad([x + s * a, mid - a], [x + s * a, mid], [x + 2 * s * a, mid]),
+    ...quad([x + 2 * s * a, mid], [x + s * a, mid], [x + s * a, mid + a]),
+    [x + s * a + b.j(1.5), bot - a],
+    ...quad([x + s * a, bot - a], [x + s * a, bot], [x, bot]),
+  ];
+  b.stroke(pts, INK, 2.6);
+}
+function wavy(b, x0, x1, y) {
+  const pts = [[x0, y]];
+  let x = x0, k = 0;
+  while (x < x1) { const nx = Math.min(x + 9, x1); k++; pts.push(...quad([x, y], [x + 4.5, y + (k % 2 ? 5 : -5)], [nx, y], 4).slice(1)); x = nx; }
+  b.stroke(pts, RED, 2);
+}
+
+/* ---------- layout ---------- */
+function fsize(n, d) { const fs = d === 0 ? 54 : d === 1 ? 40 : 34; return n.big ? fs * 1.5 : fs; }
+function imgBox(n, d) {
+  const im = images.get(n.img);
+  const maxH = (d <= 1 ? 240 : 200) * (n.big ? 1.5 : 1), maxW = 440 * (n.big ? 1.5 : 1);
+  if (!im) return { w: 240, h: 140 };
+  let h = maxH, w = im.w * h / im.h;
+  if (w > maxW) { w = maxW; h = im.h * w / im.w; }
+  return { w, h };
+}
+function capSize(fs) { return fs * 0.72; }
+function ownWidth(n, fs, d) {
+  if (n.img) return Math.max(imgBox(n, d).w, n.t ? width(n.t, capSize(fs)) : 0);
+  let w = n.t ? width(n.t, fs) : 0;
+  if (n.chain) { if (w) w += fs * 0.5; w += n.chain.reduce((a, c) => a + width(c, fs), 0) + (n.chain.length - 1) * fs * 1.6; }
+  return w;
+}
+function ownHeight(n, fs, d) {
+  const note = n.note ? fs * 0.95 : 0;
+  if (n.img) return imgBox(n, d).h + (n.t ? capSize(fs) * 1.5 : 0) + note + 12;
+  return fs * 1.45 + note;
+}
+function kidsHeight(n, d) { return n.kids.reduce((a, k) => a + height(k, d + 1), 0) + VG * Math.max(0, n.kids.length - 1); }
+function height(n, d) {
+  let h = Math.max(ownHeight(n, fsize(n, d), d), kidsHeight(n, d));
+  if (n.brace) h = Math.max(h, height(n.brace, d + 1));
+  return h;
+}
+function subtreeOuter(n, x, d, side) {
+  const fs = fsize(n, d), w = ownWidth(n, fs, d);
+  let r = x + side * w;
+  const pick = (a, c) => side > 0 ? Math.max(a, c) : Math.min(a, c);
+  if (n.note) r = pick(r, x + side * (w * 0.55 + 46 + width(n.note, fs * 0.78)));
+  for (const k of n.kids) r = pick(r, subtreeOuter(k, x + side * (w + HG), d + 1, side));
+  return r;
+}
+function place(b, n, x, top, d, opening, side) {
+  const fs = fsize(n, d), H = height(n, d), oh = ownHeight(n, fs, d);
+  const btop = top + (H - oh) / 2, w = ownWidth(n, fs, d);
+  const left = side > 0 ? x : x - w;
+  b.seed((n.t || "") + (n.chain || []).join() + (n.img || "") + n.line);
+  const noteH = n.note ? fs * 0.95 : 0;
+  const color = n.red ? RED : INK;
+  let cy, base;
+  if (n.img) {
+    const box = imgBox(n, d), iy = btop + noteH + 6;
+    const ix = side > 0 ? left : left + w - box.w;
+    b.image(ix, iy, box.w, box.h, n.img, n.line);
+    cy = iy + box.h / 2;
+    base = iy + 10 + capSize(fs) * 0.2;
+    if (n.t) b.text(ix, iy + box.h + capSize(fs) * 1.15, n.t, capSize(fs), color, "start", n.line);
+  } else {
+    base = btop + noteH + fs;
+    cy = base - fs * 0.32;
+    let tx = left;
+    if (n.t) {
+      b.text(tx, base, n.t, fs, color, "start", n.line);
+      if (n.u) { const key = n.t.split("：")[0]; wavy(b, tx, tx + width(key, fs), base + fs * 0.22); }
+      tx += width(n.t, fs) + (n.chain ? fs * 0.5 : 0);
+    }
+    (n.chain || []).forEach((c, i) => {
+      b.text(tx, base, c, fs, color, "start", n.line);
+      tx += width(c, fs);
+      if (i < n.chain.length - 1) { arrow(b, tx + fs * 0.25, cy, tx + fs * 1.35, color); tx += fs * 1.6; }
+    });
+  }
+  if (n.note) {
+    const nfs = fs * 0.78, ny = btop + nfs * 0.95;
+    const ax = left + w * (side > 0 ? 0.55 : 0.45), nx = ax + side * 46;
+    b.stroke(quad([ax, base - fs * 0.85], [nx - side * 30, ny - nfs * 0.1], [nx - side * 8, ny - nfs * 0.3]), RED, 2);
+    b.stroke([[nx - side * 20, ny - nfs * 0.45], [nx - side * 8, ny - nfs * 0.3], [nx - side * 18, ny - nfs * 0.05]], RED, 2);
+    b.text(nx, ny, n.note, nfs, RED, side > 0 ? "start" : "end", n.line);
+  }
+  b.nodes.push({ line: n.line, x: left, y: btop, w, h: oh, cy, side, depth: d, fs, topic: d === 0, img: !!n.img });
+  const outer = x + side * w;
+  if (n.kids.length) {
+    const kh = kidsHeight(n, d);
+    let y = top + (H - kh) / 2;
+    const kx = outer + side * HG;
+    const spans = [];
+    for (const k of n.kids) {
+      const hk = height(k, d + 1);
+      const kcy = place(b, k, kx, y, d + 1, false, side);
+      spans.push([y, y + hk]);
+      if (!opening) { b.seed("c" + k.line); curve(b, outer + side * 10, cy, kx - side * 12, kcy); }
+      y += hk + VG;
+    }
+    if (opening) brace(b, kx - side * 22, spans[0][0] + 6, spans[spans.length - 1][1] - 6, side > 0);
+    if (n.brace) {
+      const far = n.kids.map(k => subtreeOuter(k, kx, d + 1, side));
+      const bx = (side > 0 ? Math.max(...far) : Math.min(...far)) + side * 24;
+      brace(b, bx, spans[0][0] + 4, spans[spans.length - 1][1] - 4, side < 0);
+      const bh = height(n.brace, d + 1);
+      place(b, n.brace, bx + side * 64, top + (H - bh) / 2, d + 1, n.brace.kids.length > 1, side);
+    }
+  }
+  return cy;
+}
+function layout(doc) {
+  const b = new Board();
+  const topics = doc.topics;
+  const hs = topics.map(t => height(t, 0));
+  const total = hs.reduce((a, h) => a + h, 0);
+  let acc = topics.reduce((a, t, i) => a + (t.side === 1 ? hs[i] : 0), 0);
+  const sides = topics.map((t, i) => {
+    if (t.side) return t.side;
+    if (acc + hs[i] / 2 <= total / 2 || acc === 0) { acc += hs[i]; return 1; }
+    return -1;
+  });
+  b.seed(doc.root);
+  const fs0 = 64, ow = width(doc.root, fs0) + fs0 * 1.1;
+  b.ellipse(0, 0, ow / 2, fs0 * 0.8);
+  b.text(0, fs0 * 0.35, doc.root, fs0, INK, "middle");
+  b.nodes.push({ root: true, line: doc.rootLine == null ? -1 : doc.rootLine, x: -ow / 2, y: -fs0 * 0.8, w: ow, h: fs0 * 1.6, cy: 0, side: 0, depth: -1, fs: fs0 });
+  const GAP = 70;
+  for (const side of [1, -1]) {
+    const group = topics.filter((_, i) => sides[i] === side);
+    const gh = group.reduce((a, t) => a + height(t, 0), 0) + GAP * Math.max(0, group.length - 1);
+    let y = -gh / 2;
+    for (const t of group) {
+      const x = side * (ow / 2 + 200);
+      const cy = place(b, t, x, y, 0, false, side);
+      b.seed("root" + t.line);
+      curve(b, side * (ow / 2 + 6), 0, x - side * 14, cy);
+      y += height(t, 0) + GAP;
+    }
+  }
+  const M = 110;
+  return { b, W: Math.ceil(b.maxx - b.minx + 2 * M), H: Math.ceil(b.maxy - b.miny + 2 * M), dx: M - b.minx, dy: M - b.miny,
+    title: [doc.root, doc.title].filter(Boolean).join(" · ") };
+}
+
+/* ---------- backends ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function missingImageSVG(p) {
+  return `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="none" stroke="${GREY}" stroke-width="2" stroke-dasharray="8 6"/>` +
+    `<text x="${p.x + p.w / 2}" y="${p.y + p.h / 2}" font-size="24" fill="${GREY}" text-anchor="middle">找不到圖片</text>`;
+}
+function toSVG(L, forExport) {
+  const { b, W, H, dx, dy } = L;
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${esc(FONT)}, LXGW WenKai TC, PingFang TC, sans-serif">`,
+    `<defs><pattern id="dots" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.7" fill="#cdd0d6"/></pattern></defs>`,
+    `<rect width="100%" height="100%" fill="#ffffff"/><rect width="100%" height="100%" fill="url(#dots)"/>`,
+    `<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">`];
+  for (const p of b.prims) {
+    const ln = !forExport && p.line != null ? ` data-line="${p.line}"` : "";
+    if (p.k === "stroke") {
+      out.push(`<path d="M${p.pts.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" L")}" fill="none" stroke="${p.color}" stroke-width="${p.sw}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    } else if (p.k === "ellipse") {
+      out.push(`<ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.rx.toFixed(1)}" ry="${p.ry.toFixed(1)}" fill="none" stroke="${INK}" stroke-width="2.6" transform="rotate(${p.rot.toFixed(2)} ${p.cx} ${p.cy})"/>`);
+    } else if (p.k === "image") {
+      const im = images.get(p.id);
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      out.push(`<g transform="rotate(${p.rot.toFixed(2)} ${cx.toFixed(1)} ${cy.toFixed(1)})"${ln}>` + (im
+        ? `<image href="${im.src}" xlink:href="${im.src}" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" preserveAspectRatio="none"/>`
+        : missingImageSVG(p)) + `</g>`);
+    } else {
+      const spans = segments(p.s).map(([t, code]) => code
+        ? `<tspan font-family="${esc(MONO)}" font-size="${(p.fs * 0.8).toFixed(0)}">${esc(t)}</tspan><tspan dx="${(p.fs * 0.2).toFixed(1)}"></tspan>`
+        : `<tspan>${esc(t)}</tspan>`).join("");
+      out.push(`<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" font-size="${p.fs.toFixed(0)}" fill="${p.color}" xml:space="preserve" transform="rotate(${p.rot.toFixed(2)} ${p.x.toFixed(1)} ${p.y.toFixed(1)})"${ln}>${spans}</text>`);
+    }
+  }
+  out.push(`</g><text x="${W - 40}" y="${H - 28}" font-size="24" fill="${GREY}" text-anchor="end">${esc(L.title)}</text></svg>`);
+  return out.join("");
+}
+function toCanvas(L, scale = 1) {
+  const { b, W, H, dx, dy } = L;
+  const c = document.createElement("canvas");
+  c.width = Math.round(W * scale); c.height = Math.round(H * scale);
+  const g = c.getContext("2d");
+  g.scale(scale, scale);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#cdd0d6";
+  for (let x = 3; x < W; x += 34) for (let y = 3; y < H; y += 34) { g.beginPath(); g.arc(x, y, 1.7, 0, Math.PI * 2); g.fill(); }
+  g.translate(dx, dy);
+  g.lineCap = "round"; g.lineJoin = "round";
+  for (const p of b.prims) {
+    if (p.k === "stroke") {
+      g.strokeStyle = p.color; g.lineWidth = p.sw; g.beginPath();
+      p.pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    } else if (p.k === "ellipse") {
+      g.strokeStyle = INK; g.lineWidth = 2.6; g.beginPath(); g.ellipse(p.cx, p.cy, p.rx, p.ry, p.rot * Math.PI / 180, 0, Math.PI * 2); g.stroke();
+    } else if (p.k === "image") {
+      const im = images.get(p.id);
+      g.save(); g.translate(p.x + p.w / 2, p.y + p.h / 2); g.rotate(p.rot * Math.PI / 180);
+      if (im) g.drawImage(im.el, -p.w / 2, -p.h / 2, p.w, p.h);
+      else { g.setLineDash([8, 6]); g.strokeStyle = GREY; g.lineWidth = 2; g.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h); }
+      g.restore();
+    } else {
+      g.save(); g.translate(p.x, p.y); g.rotate(p.rot * Math.PI / 180); g.fillStyle = p.color; g.textBaseline = "alphabetic";
+      let x = 0;
+      for (const [t, code] of segments(p.s)) {
+        g.font = code ? `${p.fs * 0.8}px ${MONO}` : handFont(p.fs);
+        g.fillText(t, x, 0);
+        x += g.measureText(t).width + (code ? p.fs * 0.2 : 0);
+      }
+      g.restore();
+    }
+  }
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  g.font = handFont(24); g.fillStyle = GREY; g.textAlign = "right"; g.fillText(L.title, W - 40, H - 28);
+  return c;
+}
+function toExcalidraw(L) {
+  const { b, dx, dy } = L;
+  const now = Date.now();
+  let n = 0;
+  const base = () => ({ id: "hm" + (n++).toString(36) + Math.random().toString(36).slice(2, 8), angle: 0, backgroundColor: "transparent", fillStyle: "solid",
+    strokeStyle: "solid", roughness: 1, opacity: 100, groupIds: [], frameId: null, roundness: null, seed: Math.floor(Math.random() * 2 ** 31),
+    version: 1, versionNonce: Math.floor(Math.random() * 2 ** 31), isDeleted: false, boundElements: null, updated: now, link: null, locked: false });
+  const els = [], files = {};
+  for (const p of b.prims) {
+    if (p.k === "stroke") {
+      const [x0, y0] = p.pts[0];
+      const xs = p.pts.map(q => q[0]), ys = p.pts.map(q => q[1]);
+      els.push({ ...base(), type: "line", x: x0 + dx, y: y0 + dy, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys),
+        strokeColor: p.color, strokeWidth: p.sw > 2.2 ? 2 : 1, points: p.pts.map(([x, y]) => [x - x0, y - y0]),
+        lastCommittedPoint: null, startBinding: null, endBinding: null, startArrowhead: null, endArrowhead: null });
+    } else if (p.k === "ellipse") {
+      els.push({ ...base(), type: "ellipse", x: p.cx - p.rx + dx, y: p.cy - p.ry + dy, width: p.rx * 2, height: p.ry * 2, strokeColor: INK, strokeWidth: 2 });
+    } else if (p.k === "image") {
+      const im = images.get(p.id);
+      if (!im) continue;
+      const fileId = "hmimg-" + p.id;
+      files[fileId] = { id: fileId, mimeType: (im.src.match(/^data:([^;]+)/) || [, "image/png"])[1], dataURL: im.src, created: now };
+      els.push({ ...base(), type: "image", x: p.x + dx, y: p.y + dy, width: p.w, height: p.h, angle: p.rot * Math.PI / 180,
+        strokeColor: "transparent", strokeWidth: 1, fileId, status: "saved", scale: [1, 1] });
+    } else {
+      const txt = p.s.replace(/`/g, "");
+      els.push({ ...base(), type: "text", x: p.x + dx, y: p.y - p.fs * 0.98 + dy, width: p.w, height: p.fs * 1.25, angle: p.rot * Math.PI / 180,
+        strokeColor: p.color, strokeWidth: 1, text: txt, originalText: txt, fontSize: p.fs, fontFamily: 5, textAlign: "left", verticalAlign: "top",
+        containerId: null, lineHeight: 1.25, autoResize: true });
+    }
+  }
+  return { elements: els, files };
+}
+
+/* ---------- saving (native app → save panel; artifact → downloads; browser → link) ---------- */
+let downloads = null;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2800); }
+function blobToBase64(blob) { return new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.readAsDataURL(blob); }); }
+async function saveFile(filename, data) {
+  if (NATIVE) {
+    const payload = { cmd: "save", filename };
+    if (typeof data === "string") payload.text = data; else payload.base64 = await blobToBase64(data);
+    try { const p = await NATIVE.postMessage(payload); if (p) toast("已存到 " + p); } catch (e) { toast("存檔失敗：" + e); }
+    return;
+  }
+  if (downloads) {
+    try { await downloads.save({ filename, data }); toast("已存成 " + filename); }
+    catch (e) { if (!e || e.code !== "declined") toast("存檔失敗：" + ((e && (e.message || e.code)) || e)); }
+    return;
+  }
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+  const a = document.createElement("a"); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+async function copyText(text) {
+  if (NATIVE) { await NATIVE.postMessage({ cmd: "copy", text }); return; }
+  await navigator.clipboard.writeText(text);
+}
+let jspdfLoading = null;
+function loadJsPDF() {
+  if (window.jspdf) return Promise.resolve();
+  jspdfLoading = jspdfLoading || new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = res; s.onerror = () => { jspdfLoading = null; rej(new Error("PDF 函式庫載入失敗")); };
+    document.head.append(s);
+  });
+  return jspdfLoading;
+}
+
+/* ---------- editing helpers ---------- */
+const $ = id => document.getElementById(id);
+const src = $("src"), statusEl = $("status"), wrap = $("sheetWrap"), stage = $("stage");
+let current = null, zoom = null, docPath = null, docName = "未命名", dirty = false;
+
+function lineAt(pos) {
+  const v = src.value;
+  const start = v.lastIndexOf("\n", pos - 1) + 1;
+  let end = v.indexOf("\n", pos); if (end < 0) end = v.length;
+  const text = v.slice(start, end);
+  return { start, end, text, indent: text.match(/^ */)[0].length };
+}
+function nextLine(L) { return L.end >= src.value.length ? null : lineAt(L.end + 1); }
+function subtreeEnd(L) {
+  let end = L.end, n = nextLine(L);
+  while (n && n.text.trim() && n.indent > L.indent) { end = n.end; n = nextLine(n); }
+  return end;
+}
+function edit(a, z, text, selA, selZ) {
+  src.focus();
+  src.setSelectionRange(a, z);
+  let ok = false;
+  try { ok = text ? document.execCommand("insertText", false, text) : (a === z || document.execCommand("delete")); } catch (e) { ok = false; }
+  if (!ok) src.setRangeText(text, a, z, "end");
+  if (selA != null) src.setSelectionRange(selA, selZ == null ? selA : selZ);
+  changed();
+}
+function insertLineAfter(pos, indent, placeholder) {
+  const prefix = "\n" + " ".repeat(indent);
+  const start = pos + prefix.length;
+  edit(pos, pos, prefix + placeholder, start, start + placeholder.length);
+}
+function splitMarkers(text) {
+  const m = text.match(/^( *)(\}\s*)?([<>](?!>)\s*)?([!~+]*)(.*)$/);
+  return { indent: m[1], brace: m[2] || "", side: m[3] || "", marks: m[4], rest: m[5] };
+}
+function shiftBranch(dir) {
+  const a = lineAt(src.selectionStart);
+  const zLine = lineAt(Math.max(src.selectionStart, src.selectionEnd - (src.selectionEnd > src.selectionStart ? 1 : 0)));
+  const end = Math.max(subtreeEnd(a), subtreeEnd(zLine));
+  const block = src.value.slice(a.start, end);
+  const lines = block.split("\n");
+  if (dir < 0 && a.indent < 2) { toast("已經在最上層"); return; }
+  const out = lines.map(l => !l.trim() ? l : dir > 0 ? "  " + l : l.replace(/^ {1,2}/, "")).join("\n");
+  const caret = src.selectionStart + (dir > 0 ? 2 : -Math.min(2, a.indent));
+  edit(a.start, end, out, Math.max(a.start, caret));
+}
+const ACTIONS = {
+  topic() {
+    const v = src.value.replace(/\s+$/, "");
+    const add = (v ? "\n\n" : "") + "新主題";
+    edit(0, src.value.length, v + add, v.length + add.length - 3, v.length + add.length);
+  },
+  sibling() {
+    const L = lineAt(src.selectionStart);
+    if (!L.text.trim()) { insertLineAfter(L.end, L.indent, "新分支"); return; }
+    const end = subtreeEnd(L);
+    if (L.indent === 0) { const t = "\n\n新主題"; edit(end, end, t, end + 2, end + t.length); return; }
+    insertLineAfter(end, L.indent, "新分支");
+  },
+  child() {
+    const L = lineAt(src.selectionStart);
+    if (!L.text.trim()) { toast("先把游標放在一個分支上"); return; }
+    insertLineAfter(subtreeEnd(L), L.indent + 2, "新分支");
+  },
+  indent() { shiftBranch(1); },
+  outdent() { shiftBranch(-1); },
+  red() { toggleMark("!"); }, under() { toggleMark("~"); }, big() { toggleMark("+"); },
+  arrow() {
+    const a = src.selectionStart, z = src.selectionEnd;
+    edit(a, z, " -> ", a + 4);
+  },
+  note() {
+    const L = lineAt(src.selectionStart);
+    const i = L.text.indexOf(" >> ");
+    if (i >= 0) { const p = L.start + i + 4; src.focus(); src.setSelectionRange(p, L.end); return; }
+    const t = "  >> 註解";
+    edit(L.end, L.end, t, L.end + t.length - 2, L.end + t.length);
+  },
+  brace() {
+    const L = lineAt(src.selectionStart);
+    if (L.indent === 0) { toast("大括號要放在主題底下：先選一個分支"); return; }
+    let end = L.end, n = nextLine(L);
+    while (n && n.text.trim() && n.indent >= L.indent) { end = n.end; n = nextLine(n); }
+    const t = "\n" + " ".repeat(L.indent) + "} 總結";
+    edit(end, end, t, end + t.length - 2, end + t.length);
+  },
+  code() {
+    const a = src.selectionStart, z = src.selectionEnd, sel = src.value.slice(a, z);
+    if (sel) edit(a, z, "`" + sel + "`", a + 1, z + 1); else edit(a, z, "``", a + 1);
+  },
+  image() { $("imgInput").click(); },
+};
+function toggleMark(ch) {
+  const L = lineAt(src.selectionStart);
+  if (!L.text.trim()) return;
+  const p = splitMarkers(L.text);
+  if (p.rest.startsWith("![") && ch !== "+") { toast("圖片節點只能放大"); return; }
+  const marks = p.marks.includes(ch) ? p.marks.replace(ch, "") : p.marks + ch;
+  const line = p.indent + p.brace + p.side + marks + p.rest;
+  const caret = src.selectionStart + (line.length - L.text.length);
+  edit(L.start, L.end, line, Math.max(L.start, caret));
+}
+async function insertImages(files) {
+  const list = [...files].filter(f => f.type.startsWith("image/"));
+  if (!list.length) return false;
+  const L = lineAt(src.selectionStart);
+  let pos = L.text.trim() ? subtreeEnd(L) : L.end;
+  const indent = L.text.trim() ? L.indent + 2 : L.indent;
+  let text = "";
+  for (const f of list) {
+    const data = await fileToDataURL(f);
+    if (!data) continue;
+    const id = newId();
+    await loadImage(id, data);
+    text += "\n" + " ".repeat(indent) + `![](img:${id})`;
+  }
+  if (!text) { toast("讀不到這張圖片"); return true; }
+  if (!L.text.trim() && L.start === L.end) { text = text.slice(1); }
+  edit(pos, pos, text, pos + text.length);
+  toast(list.length > 1 ? `已插入 ${list.length} 張圖片` : "已插入圖片；在 ![ ] 裡可以寫說明");
+  return true;
+}
+
+/* ---------- render + persistence ---------- */
+function render() {
+  try {
+    const doc = parseOutline(src.value);
+    current = layout(doc);
+    wrap.innerHTML = toSVG(current, false) + '<div class="ov" id="ov"></div>';
+    if (sel != null && !current.b.nodes.some(r => r.line === sel)) sel = null;
+    applyZoom();
+    const count = (function c(ns) { return ns.reduce((a, x) => a + 1 + c(x.kids) + (x.brace ? 1 + c(x.brace.kids) : 0), 0); })(doc.topics);
+    statusEl.className = "status";
+    statusEl.textContent = `${doc.topics.length} 個主題、${count} 個節點 · ${current.W} × ${current.H} px`;
+  } catch (e) {
+    statusEl.className = "status err";
+    statusEl.textContent = e.message;
+  }
+}
+function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function persist() {
+  store(STORE, src.value);
+  if (!store(STORE_IMG, JSON.stringify(imagesJSON(src.value)))) toast("圖片太多，瀏覽器暫存放不下；請用「儲存」存成 .handmap");
+}
+function setDocName(name, path) {
+  docName = name; docPath = path || null;
+  $("docname").textContent = name + (dirty ? " •" : "");
+  if (NATIVE) NATIVE.postMessage({ cmd: "title", title: name, dirty, path: docPath || "" }).catch(() => {});
+}
+let timer;
+function changed() {
+  if (!dirty) { dirty = true; setDocName(docName, docPath); }
+  clearTimeout(timer);
+  timer = setTimeout(() => { render(); persist(); }, 180);
+}
+function fitScale() { return Math.min(1, (stage.clientWidth - 48) / (current ? current.W : 1)); }
+function applyZoom() {
+  const svg = wrap.querySelector("svg");
+  if (!svg || !current) return;
+  const s = zoom == null ? fitScale() : zoom;
+  svg.style.width = current.W * s + "px";
+  svg.style.height = current.H * s + "px";
+  svg.classList.add("sheet");
+  drawOverlay();
+}
+
+/* ---------- documents ---------- */
+function serialize() { return JSON.stringify({ format: "handmap", version: 1, outline: src.value, images: imagesJSON(src.value) }, null, 1); }
+async function loadDocument(text, path) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { d = null; }
+  const outline = d && typeof d.outline === "string" ? d.outline : (d ? null : text);
+  if (outline == null) { toast("這不是 handmap 文件"); return; }
+  images.clear();
+  if (d && d.images) await Promise.all(Object.entries(d.images).map(([id, s]) => typeof s === "string" && s.startsWith("data:image/") ? loadImage(id, s) : null));
+  src.value = outline; zoom = null; dirty = false;
+  const name = path ? path.split("/").pop().replace(/\.(handmap|json)$/i, "") : "未命名";
+  setDocName(name, path);
+  wcache.clear(); render(); persist();
+}
+async function saveDocument(saveAs) {
+  const text = serialize();
+  if (NATIVE) {
+    try {
+      const p = await NATIVE.postMessage({ cmd: "save", filename: docName + ".handmap", text, path: saveAs ? "" : (docPath || "") });
+      if (p) { dirty = false; setDocName(p.split("/").pop().replace(/\.handmap$/i, ""), p); toast("已儲存"); }
+    } catch (e) { toast("儲存失敗：" + e); }
+    return;
+  }
+  await saveFile(docName + ".handmap.json", text);
+  dirty = false; setDocName(docName, null);
+}
+async function openDocument() {
+  if (NATIVE) {
+    try { const r = await NATIVE.postMessage({ cmd: "open" }); if (r) await loadDocument(r.text, r.path); } catch (e) { toast("開啟失敗：" + e); }
+    return;
+  }
+  $("docInput").click();
+}
+function newDocument() {
+  images.clear();
+  src.value = "# EOS\ntitle: \n\n新主題\n  新分支";
+  dirty = false; zoom = null; setDocName("未命名", null); render(); persist();
+  src.focus(); const p = src.value.indexOf("新主題"); src.setSelectionRange(p, p + 3);
+}
+
+/* ---------- exports ---------- */
+const fileBase = () => (docName && docName !== "未命名" ? docName : (current ? current.title.split(" · ").pop() : "mindmap")).replace(/[^\w一-鿿-]+/g, "_").replace(/^_|_$/g, "") || "mindmap";
+async function exportPNG() {
+  if (!current) return;
+  const blob = await new Promise(res => toCanvas(current).toBlob(res, "image/png"));
+  if (!blob) { toast("PNG 產生失敗（圖太大？）"); return; }
+  await saveFile(fileBase() + ".png", blob);
+}
+async function exportPDF() {
+  if (!current) return;
+  if (NATIVE) {
+    try { const p = await NATIVE.postMessage({ cmd: "pdf", svg: toSVG(current, true), width: current.W, height: current.H, font: FONT, filename: fileBase() + ".pdf" }); if (p) toast("已存到 " + p); }
+    catch (e) { toast("PDF 失敗：" + e); }
+    return;
+  }
+  try {
+    toast("產生 PDF 中…");
+    await loadJsPDF();
+    const { jsPDF } = window.jspdf;
+    const W = current.W, H = current.H;
+    const pdf = new jsPDF({ orientation: W >= H ? "landscape" : "portrait", unit: "pt", format: [W * 0.75, H * 0.75], compress: true });
+    pdf.addImage(toCanvas(current, 1.5).toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, W * 0.75, H * 0.75);
+    await saveFile(fileBase() + ".pdf", pdf.output("blob"));
+  } catch (e) { toast("PDF 失敗：" + (e.message || e)); }
+}
+const exportSVG = () => current && saveFile(fileBase() + ".svg", toSVG(current, true));
+async function copyExcalidraw() {
+  if (!current) return;
+  const { elements, files } = toExcalidraw(current);
+  try { await copyText(JSON.stringify({ type: "excalidraw/clipboard", elements, files })); toast("已複製，到 excalidraw.com 按 ⌘V 貼上"); }
+  catch (e) { toast("無法寫入剪貼簿，請改用「Excalidraw 檔」"); }
+}
+function exportExcalidraw() {
+  if (!current) return;
+  const { elements, files } = toExcalidraw(current);
+  const text = JSON.stringify({ type: "excalidraw", version: 2, source: "handmap", elements, appState: { viewBackgroundColor: "#ffffff" }, files });
+  return saveFile(fileBase() + (NATIVE ? ".excalidraw" : ".excalidraw.json"), text);
+}
+
+/* ---------- wiring ---------- */
+src.addEventListener("input", changed);
+src.addEventListener("keydown", e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === "Tab") { e.preventDefault(); shiftBranch(e.shiftKey ? -1 : 1); return; }
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ACTIONS.child(); return; }
+  if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    const L = lineAt(src.selectionStart);
+    const a = src.selectionStart, z = src.selectionEnd, t = "\n" + " ".repeat(L.indent);
+    edit(a, z, t, a + t.length);
+  }
+});
+src.addEventListener("paste", async e => {
+  const files = e.clipboardData && [...e.clipboardData.files];
+  if (files && files.some(f => f.type.startsWith("image/"))) { e.preventDefault(); await insertImages(files); }
+});
+src.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); src.classList.add("dragover"); } });
+src.addEventListener("dragleave", () => src.classList.remove("dragover"));
+src.addEventListener("drop", async e => {
+  src.classList.remove("dragover");
+  if (e.dataTransfer.files.length) {
+    e.preventDefault();
+    const f = [...e.dataTransfer.files];
+    const doc = f.find(x => /\.(handmap|json)$/i.test(x.name));
+    if (doc) { await loadDocument(await doc.text(), doc.name); return; }
+    await insertImages(f);
+  }
+});
+$("imgInput").addEventListener("change", async e => { await insertImages(e.target.files); e.target.value = ""; });
+$("docInput").addEventListener("change", async e => { const f = e.target.files[0]; if (f) await loadDocument(await f.text(), f.name); e.target.value = ""; });
+document.querySelector(".syntaxbar").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]");
+  if (b) ACTIONS[b.dataset.act]();
+});
+/* ---------- canvas editing: select a node, press + or a toolbar button, double-click to type ---------- */
+let sel = null, hover = null, editing = null, imageParent = null;
+const undoStack = [];
+const lines = () => src.value.split("\n");
+const indentOf = s => s.match(/^ */)[0].length;
+const scale = () => (zoom == null ? fitScale() : zoom);
+const rec = line => current && current.b.nodes.find(r => r.line === line);
+function subEnd(ls, i) {
+  const ind = indentOf(ls[i]); let e = i;
+  for (let k = i + 1; k < ls.length; k++) { if (!ls[k].trim()) break; if (indentOf(ls[k]) > ind) e = k; else break; }
+  return e;
+}
+function revealLine(line) {
+  const ls = lines();
+  if (line < 0 || line >= ls.length) return;
+  let pos = 0;
+  for (let i = 0; i < line; i++) pos += ls[i].length + 1;
+  src.setSelectionRange(pos + indentOf(ls[line]), pos + ls[line].length);
+  const lh = parseFloat(getComputedStyle(src).lineHeight) || 22;
+  src.scrollTop = Math.max(0, line * lh - src.clientHeight / 3);
+}
+function select(line) { sel = line; drawOverlay(); if (line != null) revealLine(line); }
+function commit(ls, selLine, editLine, editRange) {
+  undoStack.push(src.value); if (undoStack.length > 200) undoStack.shift();
+  src.value = ls.join("\n");
+  clearTimeout(timer);
+  if (!dirty) { dirty = true; setDocName(docName, docPath); }
+  render(); persist();
+  select(selLine);
+  if (editLine != null) startEdit(editLine, editRange);
+  else stage.focus({ preventScroll: true });
+}
+function undo() {
+  if (!undoStack.length) { toast("沒有可以復原的動作"); return; }
+  src.value = undoStack.pop(); render(); persist(); drawOverlay();
+}
+function siblingSwap(i, dir) {
+  const ls = lines(), ind = indentOf(ls[i]);
+  const isSib = k => ls[k].trim() && indentOf(ls[k]) === ind && !ls[k].trim().startsWith("}") && !ls[k].trim().startsWith("#") && !/^title\s*:/i.test(ls[k].trim());
+  let k = -1;
+  if (dir < 0) {
+    for (let j = i - 1; j >= 0; j--) {
+      if (!ls[j].trim()) { if (ind > 0) break; continue; }
+      if (indentOf(ls[j]) < ind) break;
+      if (indentOf(ls[j]) === ind) { if (isSib(j)) k = j; break; }
+    }
+  } else {
+    for (let j = subEnd(ls, i) + 1; j < ls.length; j++) {
+      if (!ls[j].trim()) { if (ind > 0) break; continue; }
+      if (indentOf(ls[j]) < ind) break;
+      if (indentOf(ls[j]) === ind) { if (isSib(j)) k = j; break; }
+    }
+  }
+  if (k < 0) { toast(dir < 0 ? "已經在最上面" : "已經在最下面"); return; }
+  const [a, b] = dir < 0 ? [k, i] : [i, k];
+  const A = ls.slice(a, subEnd(ls, a) + 1), mid = ls.slice(subEnd(ls, a) + 1, b), B = ls.slice(b, subEnd(ls, b) + 1);
+  const out = [...ls.slice(0, a), ...B, ...mid, ...A, ...ls.slice(subEnd(ls, b) + 1)];
+  commit(out, dir < 0 ? a : a + B.length + mid.length);
+}
+function lineMarkers(i) { return splitMarkers(lines()[i]); }
+const OPS = {
+  child(i) {
+    const ls = lines(), e = subEnd(ls, i);
+    ls.splice(e + 1, 0, " ".repeat(indentOf(ls[i]) + 2) + "新分支");
+    commit(ls, e + 1, e + 1, "all");
+  },
+  sibling(i) {
+    const ls = lines(), ind = indentOf(ls[i]), e = subEnd(ls, i);
+    if (ind === 0) { ls.splice(e + 1, 0, "", "新主題"); commit(ls, e + 2, e + 2, "all"); }
+    else { ls.splice(e + 1, 0, " ".repeat(ind) + "新分支"); commit(ls, e + 1, e + 1, "all"); }
+  },
+  topic(side) {
+    const ls = lines();
+    while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
+    ls.push("", (side < 0 ? "<" : side > 0 ? ">" : "") + "新主題");
+    commit(ls, ls.length - 1, ls.length - 1, "all");
+  },
+  remove(i) {
+    const ls = lines(), e = subEnd(ls, i);
+    ls.splice(i, e - i + 1);
+    while (ls.length > 1 && i < ls.length && !ls[i].trim() && (i === 0 || !ls[i - 1].trim())) ls.splice(i, 1);
+    try { parseOutline(ls.join("\n")); } catch (err) { toast("不能刪：" + err.message); return; }
+    let next = null;
+    for (let j = Math.min(i, ls.length) - 1; j >= 0; j--) if (ls[j].trim() && !ls[j].startsWith("#") && !/^title\s*:/i.test(ls[j])) { next = j; break; }
+    commit(ls, next);
+  },
+  mark(i, ch) {
+    const ls = lines(), p = splitMarkers(ls[i]);
+    if (p.rest.startsWith("![") && ch !== "+") { toast("圖片節點只能放大"); return; }
+    ls[i] = p.indent + p.brace + p.side + (p.marks.includes(ch) ? p.marks.replace(ch, "") : p.marks + ch) + p.rest;
+    commit(ls, i);
+  },
+  note(i) {
+    const ls = lines();
+    if (!ls[i].includes(" >> ")) { ls[i] = ls[i].replace(/\s+$/, "") + "  >> 註解"; commit(ls, i, i, "註解"); }
+    else startEdit(i, "note");
+  },
+  brace(i) {
+    const ls = lines(), ind = indentOf(ls[i]);
+    if (ind === 0) { toast("大括號要用在主題底下的分支"); return; }
+    let e = i;
+    for (let k = i + 1; k < ls.length; k++) { if (!ls[k].trim() || indentOf(ls[k]) < ind) break; e = k; }
+    if (ls[e].trim().startsWith("}") || ls.slice(i, e + 1).some(l => indentOf(l) === ind && l.trim().startsWith("}"))) { toast("這一組已經有大括號"); return; }
+    ls.splice(e + 1, 0, " ".repeat(ind) + "} 總結");
+    commit(ls, e + 1, e + 1, "all");
+  },
+  code(i) {
+    const ls = lines(), p = splitMarkers(ls[i]);
+    if (p.rest.startsWith("![")) return;
+    const [body, note] = p.rest.split(" >> ");
+    const t = body.trim();
+    const nb = /^`[^`]*`$/.test(t) ? t.slice(1, -1) : "`" + t.replace(/`/g, "") + "`";
+    ls[i] = p.indent + p.brace + p.side + p.marks + nb + (note != null ? "  >> " + note : "");
+    commit(ls, i);
+  },
+  arrow(i) {
+    const ls = lines(), p = splitMarkers(ls[i]);
+    if (p.rest.startsWith("![")) return;
+    const [body, note] = p.rest.split(" >> ");
+    ls[i] = p.indent + p.brace + p.side + p.marks + body.trim() + " -> 下一步" + (note != null ? "  >> " + note : "");
+    commit(ls, i, i, "下一步");
+  },
+  image(i) { imageParent = i; $("imgInput").click(); },
+  side(i) {
+    const r = rec(i), ls = lines(), p = splitMarkers(ls[i]);
+    ls[i] = p.indent + p.brace + (r && r.side > 0 ? "<" : ">") + p.marks + p.rest;
+    commit(ls, i);
+  },
+  up(i) { siblingSwap(i, -1); },
+  down(i) { siblingSwap(i, 1); },
+  edit(i) { startEdit(i, "all"); },
+};
+async function canvasInsertImages(files, i) {
+  const list = [...files].filter(f => f.type.startsWith("image/"));
+  if (!list.length) return;
+  const ls = lines(), e = subEnd(ls, i), ind = indentOf(ls[i]) + 2, add = [];
+  for (const f of list) {
+    const data = await fileToDataURL(f);
+    if (!data) continue;
+    const id = newId();
+    await loadImage(id, data);
+    add.push(" ".repeat(ind) + `![](img:${id})`);
+  }
+  if (!add.length) { toast("讀不到這張圖片"); return; }
+  ls.splice(e + 1, 0, ...add);
+  commit(ls, e + add.length);
+  toast("已插入圖片；雙擊可以加說明");
+}
+
+/* inline text editing on the canvas */
+function editableText(line) {
+  const raw = lines()[line] || "";
+  if (raw.trim().startsWith("# ")) return { value: raw.trim().slice(2), rebuild: v => "# " + v };
+  const p = splitMarkers(raw);
+  const im = p.rest.match(/^!\[([^\]]*)\](\(img:[\w-]+\))(.*)$/);
+  if (im) return { value: im[1], rebuild: v => p.indent + p.brace + p.side + p.marks + "![" + v.replace(/[\[\]]/g, "") + "]" + im[2] + im[3] };
+  return { value: p.rest, rebuild: v => p.indent + p.brace + p.side + p.marks + v };
+}
+function startEdit(line, range) {
+  finishEdit(false);
+  const r = rec(line);
+  if (!r) return;
+  if (r.root && r.line < 0) {
+    const ls = lines(); ls.unshift("# " + (current.title.split(" · ")[0] || "EOS")); commit(ls, 0, 0, "all"); return;
+  }
+  const s = scale(), { value, rebuild } = editableText(line);
+  const ov = $("ov");
+  const input = document.createElement("input");
+  input.className = "inline-edit";
+  input.value = value;
+  input.setAttribute("aria-label", "編輯節點文字");
+  const fs = (r.img ? r.fs * 0.72 : r.fs) * s;
+  input.style.fontSize = Math.max(13, fs) + "px";
+  const w = Math.max(220, (r.w + 120) * s, value.length * fs * 0.62);
+  const left = r.side < 0 ? (r.x + r.w + current.dx) * s - w : (r.x + current.dx) * s;
+  input.style.left = Math.max(0, left) + "px";
+  input.style.top = ((r.img ? r.y + r.h : r.cy) + current.dy) * s - fs * 0.85 + "px";
+  input.style.width = w + "px";
+  input.style.height = fs * 1.6 + "px";
+  ov.append(input);
+  editing = { line, input, rebuild, original: value };
+  input.focus();
+  if (range === "all") input.select();
+  else if (range === "note") { const k = value.indexOf(" >> "); input.setSelectionRange(k + 4, value.length); }
+  else if (typeof range === "string") { const k = value.lastIndexOf(range); if (k >= 0) input.setSelectionRange(k, k + range.length); }
+  input.addEventListener("keydown", ev => {
+    if (ev.isComposing || ev.keyCode === 229) return;
+    if (ev.key === "Enter") { ev.preventDefault(); finishEdit(true); }
+    else if (ev.key === "Escape") { ev.preventDefault(); finishEdit(false); stage.focus({ preventScroll: true }); }
+    else if (ev.key === "Tab") { ev.preventDefault(); const l = editing.line; finishEdit(true); OPS.child(l); }
+  });
+  input.addEventListener("blur", () => setTimeout(() => { if (editing && editing.input === input) finishEdit(true); }, 0));
+}
+function finishEdit(save) {
+  if (!editing) return;
+  const { line, input, rebuild, original } = editing;
+  editing = null;
+  const v = input.value.replace(/\n/g, " ").trim();
+  input.remove();
+  if (save && v && v !== original) {
+    const ls = lines();
+    ls[line] = rebuild(v);
+    try { parseOutline(ls.join("\n")); } catch (err) { toast(err.message); return; }
+    commit(ls, line);
+  } else stage.focus({ preventScroll: true });
+}
+
+/* overlay: selection box, + handles, node toolbar */
+function bar(r) {
+  const B = (act, label, title, cls = "") => `<button type="button" data-op="${act}" title="${title}" class="${cls}">${label}</button>`;
+  if (r.root) return [B("topicR", "＋ 右邊主題", "在右邊長一個新主題"), B("topicL", "＋ 左邊主題", "在左邊長一個新主題"), B("edit", "編輯", "改中心文字（雙擊也可以）")].join("");
+  const parts = [
+    B("child", "＋ 子層", "長出下一層分支（Tab）"),
+    B("sibling", r.topic ? "＋ 新主題" : "＋ 同層", "在後面加同一層（Enter）"),
+    '<span class="sep"></span>',
+    B("red", "紅字", "解法、重點", "red"), B("under", "底線", "紅色波浪底線", "red"), B("big", "放大", "放大 1.5 倍"),
+    B("note", "旁註", "紅色小箭頭 + 旁註"),
+  ];
+  if (!r.topic) parts.push(B("brace", "總結 }", "用大括號收起這一組"));
+  if (!r.img) parts.push(B("arrow", "箭頭 →", "變成箭頭串"), B("code", "指令", "等寬字"));
+  parts.push(B("image", "圖片", "在底下加一張圖片"), '<span class="sep"></span>');
+  if (r.topic) parts.push(B("side", "換邊", "把主題移到另一邊"));
+  parts.push(B("up", "↑", "往上移"), B("down", "↓", "往下移"), B("remove", "刪除", "刪掉這個分支（Delete）", "red"));
+  return parts.join("");
+}
+function drawOverlay() {
+  const ov = $("ov");
+  if (!ov || !current) return;
+  const keep = editing && editing.input;
+  ov.innerHTML = "";
+  if (keep) ov.append(keep);
+  const s = scale(), { dx, dy } = current;
+  const box = (r, cls) => {
+    const d = document.createElement("div"); d.className = cls;
+    d.style.left = (r.x + dx) * s - 8 + "px"; d.style.top = (r.y + dy) * s - 4 + "px";
+    d.style.width = r.w * s + 16 + "px"; d.style.height = r.h * s + 8 + "px";
+    ov.append(d);
+  };
+  const plus = (r, side) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "plus"; b.textContent = "+";
+    b.title = r.root ? (side < 0 ? "在左邊長一個新主題" : "在右邊長一個新主題") : "長出下一層分支";
+    b.setAttribute("aria-label", b.title);
+    const x = r.root ? (side < 0 ? r.x - 40 : r.x + r.w + 12) : (r.side > 0 ? r.x + r.w + 14 : r.x - 14 - 28 / s);
+    b.style.left = (x + dx) * s + (r.root ? 0 : 0) + "px";
+    b.style.top = (r.cy + dy) * s - 14 + "px";
+    b.addEventListener("mousedown", ev => ev.preventDefault());
+    b.addEventListener("click", ev => { ev.stopPropagation(); r.root ? OPS.topic(side) : OPS.child(r.line); });
+    ov.append(b);
+  };
+  const hr = hover != null ? current.b.nodes.find(r => r.line === hover) : null;
+  const sr = sel != null ? current.b.nodes.find(r => r.line === sel) : null;
+  if (hr && hr !== sr) { box(hr, "hoverbox"); if (hr.root) { plus(hr, -1); plus(hr, 1); } else plus(hr); }
+  if (!sr) return;
+  box(sr, "selbox");
+  if (sr.root) { plus(sr, -1); plus(sr, 1); } else plus(sr);
+  if (editing) return;
+  const tb = document.createElement("div");
+  tb.className = "nodebar"; tb.setAttribute("role", "toolbar"); tb.setAttribute("aria-label", "節點工具");
+  tb.innerHTML = bar(sr);
+  ov.append(tb);
+  const W = current.W * s;
+  let left = (sr.x + dx) * s, top = (sr.y + dy) * s - tb.offsetHeight - 12;
+  if (top < 4) top = (sr.y + sr.h + dy) * s + 12;
+  left = Math.max(4, Math.min(left, W - tb.offsetWidth - 4));
+  tb.style.left = left + "px"; tb.style.top = top + "px";
+  tb.addEventListener("mousedown", ev => ev.preventDefault());
+  tb.addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-op]"); if (!b) return;
+    ev.stopPropagation();
+    const op = b.dataset.op, i = sr.line;
+    if (op === "topicR") OPS.topic(1); else if (op === "topicL") OPS.topic(-1);
+    else if (op === "red") OPS.mark(i, "!"); else if (op === "under") OPS.mark(i, "~"); else if (op === "big") OPS.mark(i, "+");
+    else OPS[op](i);
+  });
+}
+function hit(ev) {
+  const svg = wrap.querySelector("svg");
+  if (!svg || !current) return null;
+  const rect = svg.getBoundingClientRect(), s = scale();
+  const x = (ev.clientX - rect.left) / s - current.dx, y = (ev.clientY - rect.top) / s - current.dy;
+  let best = null;
+  for (const r of current.b.nodes) {
+    const pad = 10 / s;
+    if (x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad) {
+      if (!best || r.w * r.h < best.w * best.h) best = r;
+    }
+  }
+  return best;
+}
+wrap.addEventListener("mousemove", ev => {
+  if (ev.target.closest(".nodebar, .plus, .inline-edit")) return;
+  const r = hit(ev), line = r ? r.line : null;
+  if (line !== hover) { hover = line; drawOverlay(); }
+});
+wrap.addEventListener("mouseleave", () => { if (hover != null) { hover = null; drawOverlay(); } });
+wrap.addEventListener("click", ev => {
+  if (ev.target.closest(".nodebar, .plus, .inline-edit")) return;
+  const r = hit(ev);
+  finishEdit(true);
+  select(r ? r.line : null);
+  stage.focus({ preventScroll: true });
+});
+wrap.addEventListener("dblclick", ev => {
+  if (ev.target.closest(".nodebar, .plus, .inline-edit")) return;
+  const r = hit(ev);
+  if (r) { sel = r.line; startEdit(r.line, "all"); }
+});
+stage.addEventListener("keydown", ev => {
+  if (editing || ev.target !== stage) return;
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z" && !ev.shiftKey) { ev.preventDefault(); undo(); return; }
+  if (sel == null) return;
+  const r = rec(sel);
+  if (!r) return;
+  const k = ev.key;
+  if (r.root) {
+    if (k === "Tab" || k === "Enter") { ev.preventDefault(); OPS.topic(0); }
+    else if (k === "F2" || k === " ") { ev.preventDefault(); OPS.edit(sel); }
+    return;
+  }
+  if (k === "Tab") { ev.preventDefault(); OPS.child(sel); }
+  else if (k === "Enter") { ev.preventDefault(); OPS.sibling(sel); }
+  else if (k === "Backspace" || k === "Delete") { ev.preventDefault(); OPS.remove(sel); }
+  else if (k === "F2" || k === " ") { ev.preventDefault(); OPS.edit(sel); }
+  else if (k === "Escape") { select(null); }
+  else if (k === "ArrowUp" || k === "ArrowDown") {
+    ev.preventDefault();
+    const order = current.b.nodes.filter(n => !n.root).sort((a, b) => a.line - b.line);
+    const idx = order.findIndex(n => n.line === sel);
+    const nx = order[idx + (k === "ArrowUp" ? -1 : 1)];
+    if (nx) select(nx.line);
+  }
+});
+$("imgInput").addEventListener("change", async e => {
+  if (imageParent != null) { const i = imageParent; imageParent = null; await canvasInsertImages(e.target.files, i); e.target.value = ""; e.stopImmediatePropagation(); }
+}, true);
+$("zin").onclick = () => { zoom = Math.min(2, (zoom == null ? fitScale() : zoom) * 1.25); applyZoom(); };
+$("zout").onclick = () => { zoom = Math.max(0.1, (zoom == null ? fitScale() : zoom) / 1.25); applyZoom(); };
+$("zfit").onclick = () => { zoom = null; applyZoom(); };
+window.addEventListener("resize", () => { if (zoom == null) applyZoom(); });
+$("savePng").onclick = exportPNG;
+$("savePdf").onclick = exportPDF;
+$("saveSvg").onclick = exportSVG;
+$("copyEx").onclick = copyExcalidraw;
+$("saveEx").onclick = exportExcalidraw;
+$("newDoc").onclick = newDocument;
+$("openDoc").onclick = openDocument;
+$("saveDoc").onclick = () => saveDocument(false);
+document.addEventListener("keydown", e => {
+  if (!(e.metaKey || e.ctrlKey) || NATIVE) return; // the app's menu handles shortcuts there
+  const k = e.key.toLowerCase();
+  if (k === "s") { e.preventDefault(); saveDocument(e.shiftKey); }
+  else if (k === "o") { e.preventDefault(); openDocument(); }
+  else if (k === "e") { e.preventDefault(); e.shiftKey ? exportPDF() : exportPNG(); }
+});
+
+const nativeFonts = new Set();
+async function nativeFont(f) {
+  // WebKit hides optional macOS fonts from pages; the app hands us the installed face as bytes.
+  if (!NATIVE || nativeFonts.has(f) || f === "LXGW WenKai TC") return;
+  try {
+    const b64 = await NATIVE.postMessage({ cmd: "font", family: f });
+    if (!b64) return;
+    const bin = atob(b64), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const face = new FontFace(f, buf.buffer);
+    await face.load();
+    document.fonts.add(face);
+    nativeFonts.add(f);
+  } catch (e) { console.warn("font", f, e); }
+}
+async function setFont(f) {
+  FONT = f; wcache.clear();
+  await nativeFont(f);
+  try { await document.fonts.load(`40px "${f}"`, "手繪心智圖 abc"); } catch (e) {}
+  render();
+}
+function hasLocal(f) {
+  mctx.font = `40px "${f}", monospace`; const a = mctx.measureText("手繪心智圖測試 abc").width;
+  mctx.font = "40px monospace"; return Math.abs(a - mctx.measureText("手繪心智圖測試 abc").width) > 0.5;
+}
+$("font").addEventListener("change", e => { store("handmap-font", e.target.value); setFont(e.target.value); });
+
+/* hooks for the macOS app menu */
+window.handmap = {
+  run(cmd) {
+    ({ new: newDocument, open: openDocument, save: () => saveDocument(false), saveAs: () => saveDocument(true),
+       png: exportPNG, pdf: exportPDF, svg: exportSVG, excalidraw: exportExcalidraw, copyExcalidraw })[cmd]?.();
+  },
+  loadDocument,
+  isDirty: () => dirty,
+};
+
+(async function start() {
+  const saved = load(STORE);
+  try {
+    const imgs = JSON.parse(load(STORE_IMG) || "{}");
+    await Promise.all(Object.entries(imgs).map(([id, s]) => typeof s === "string" && s.startsWith("data:image/") ? loadImage(id, s) : null));
+  } catch (e) {}
+  src.value = saved || $("sample").textContent.trim();
+  setDocName(saved ? "草稿" : "Lab 4 範例", null);
+  const savedFont = load("handmap-font");
+  const pick = savedFont || (NATIVE || hasLocal("Hannotate TC") ? "Hannotate TC" : "LXGW WenKai TC");
+  $("font").value = pick;
+  await setFont(pick);
+  if (!NATIVE && window.claude && window.claude.use) {
+    try { downloads = await window.claude.use("downloads"); } catch (e) { downloads = null; }
+  }
+})();
+</script>
