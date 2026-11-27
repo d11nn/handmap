@@ -968,6 +968,19 @@ src.addEventListener("drop", async e => {
   }
 });
 $("imgInput").addEventListener("change", async e => { await insertImages(e.target.files); e.target.value = ""; });
+/* ⌘V an image onto the map: it becomes a child of the selected branch */
+async function pasteOnCanvas(files) {
+  const r = sel != null ? rec(sel) : null;
+  if (!r || r.root) { toast("先點一個分支，再貼上圖片"); return; }
+  await canvasInsertImages(files, sel);
+}
+document.addEventListener("paste", async e => {
+  if (e.target === src || editing || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  const files = e.clipboardData ? [...e.clipboardData.files].filter(f => f.type.startsWith("image/")) : [];
+  if (!files.length) return;
+  e.preventDefault();
+  await pasteOnCanvas(files);
+});
 $("docInput").addEventListener("change", async e => { const f = e.target.files[0]; if (f) await loadDocument(await f.text(), f.name); e.target.value = ""; });
 document.querySelector(".syntaxbar").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]");
@@ -1537,6 +1550,15 @@ window.handmap = {
   },
   loadDocument,
   isDirty: () => dirty,
+  // the app's Paste menu hands over a clipboard image; false = let the normal text paste happen instead
+  async pasteImage(data, hasText) {
+    const ae = document.activeElement;
+    if (editing || (ae === src && hasText) || (ae && ae !== src && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return false;
+    const blob = await (await fetch(data)).blob();
+    const file = new File([blob], "paste.png", { type: blob.type || "image/png" });
+    if (ae === src) await insertImages([file]); else await pasteOnCanvas([file]);
+    return true;
+  },
 };
 
 (async function start() {

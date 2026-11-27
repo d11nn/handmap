@@ -307,6 +307,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     @objc func menuSVG() { callPage("handmap.run", ["svg"]) }
     @objc func menuExcalidraw() { callPage("handmap.run", ["excalidraw"]) }
     @objc func menuCopyExcalidraw() { callPage("handmap.run", ["copyExcalidraw"]) }
+    // Paste: a clipboard image goes to the page (the web view only pastes into text fields); anything else pastes normally.
+    @objc func menuPaste(_ sender: Any?) {
+        let pb = NSPasteboard.general
+        guard let png = clipboardImagePNG(pb) else { NSApp.sendAction(#selector(NSText.paste(_:)), to: web, from: sender); return }
+        let args: [String: Any] = ["data": "data:image/png;base64," + png.base64EncodedString(),
+                                   "hasText": pb.string(forType: .string) != nil]
+        web.callAsyncJavaScript("return await handmap.pasteImage(data, hasText)", arguments: args, in: nil, in: .page) { result in
+            if case .success(let handled) = result, (handled as? Bool) == true { return }
+            NSApp.sendAction(#selector(NSText.paste(_:)), to: self.web, from: sender)
+        }
+    }
+
+    private func clipboardImagePNG(_ pb: NSPasteboard) -> Data? {
+        var image: NSImage?
+        // an image file copied in Finder: use the file, not its icon
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], let url = urls.first {
+            image = NSImage(contentsOf: url)
+            if image == nil { return nil }
+        } else if pb.canReadObject(forClasses: [NSImage.self], options: nil) {
+            image = NSImage(pasteboard: pb)
+        }
+        guard let tiff = image?.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return nil }
+        return rep.representation(using: .png, properties: [:])
+    }
+
     @objc func zoomIn() { web.pageZoom = min(web.pageZoom + 0.1, 2) }
     @objc func zoomOut() { web.pageZoom = max(web.pageZoom - 0.1, 0.6) }
     @objc func zoomReset() { web.pageZoom = 1 }
@@ -350,7 +375,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         edit.addItem(.separator())
         edit.addItem(item("Cut", #selector(NSText.cut(_:)), "x"))
         edit.addItem(item("Copy", #selector(NSText.copy(_:)), "c"))
-        edit.addItem(item("Paste", #selector(NSText.paste(_:)), "v"))
+        let paste = item("Paste", #selector(menuPaste(_:)), "v")
+        paste.target = self
+        edit.addItem(paste)
         edit.addItem(item("Select All", #selector(NSText.selectAll(_:)), "a"))
 
         let view = NSMenu(title: "View")

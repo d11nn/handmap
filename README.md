@@ -41,7 +41,7 @@ Requires macOS 12 or later, Apple silicon or Intel.
 | Drag with the **right mouse button** (or middle button, or hold **Space** and drag) | move around the whole canvas |
 | Pinch, or **⌘ + scroll wheel** | zoom in / out around the pointer; **−** / **符合** / **+** zoom around the middle |
 
-Images: use the **圖片** button, paste an image, or drag one onto the outline. Large photos are scaled to 1600 px.
+Images: use the **圖片** button, paste an image (into the outline, or with a branch selected on the map, **⌘V** adds it under that branch), or drag one onto the outline. Large photos are scaled to 1600 px.
 
 ## Outline syntax
 
