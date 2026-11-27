@@ -359,7 +359,8 @@ class Board {
     this.prims.push({ k: "text", x: lx, y, s, fs, color, w, rot: this.j(0.6), line });
     this.grow(lx, y - fs); this.grow(lx + w, y + fs * 0.4);
   }
-  image(x, y, w, h, id, line) { this.prims.push({ k: "image", x, y, w, h, id, line, rot: (this.j(0.8), 0) }); this.grow(x, y); // images stay level; still draw the jitter so the rest of the map keeps its look this.grow(x + w, y + h); }
+  // images stay level; the jitter is still drawn so the rest of the map keeps its look
+  image(x, y, w, h, id, line) { this.prims.push({ k: "image", x, y, w, h, id, line, rot: (this.j(0.8), 0) }); this.grow(x, y); this.grow(x + w, y + h); }
   stroke(pts, color = INK, sw = 2.4) { this.prims.push({ k: "stroke", pts, color, sw }); for (const [x, y] of pts) this.grow(x, y); }
   ellipse(cx, cy, rx, ry) { this.prims.push({ k: "ellipse", cx, cy, rx, ry, rot: this.j(3) }); this.grow(cx - rx, cy - ry); this.grow(cx + rx, cy + ry); }
 }
