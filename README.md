@@ -32,11 +32,12 @@ Requires macOS 12 or later, Apple silicon or Intel.
 | **Shift+Enter** on a selected branch | a sibling branch |
 | **Shift+→ / Shift+←** | on the centre: a new main branch on that side; on a branch: a child, when the arrow points away from the centre |
 | Double-click a node (or **Enter** / **F2** when selected) | type its text in place; **Enter** to finish, **Tab** to finish and add a child |
-| Type a mark on a selected node: **!** **~** **+** **@** (or **>**) **-** **`** **}** | toggle red text, wavy underline, bigger; add a side note, an arrow, code font, a `}` summary |
+| Type a mark on a selected node: **!** **~** **+** **@** (or **>**) **-** **`** **}** | toggle red text, wavy underline, bigger; add a side note (**@** adds one named `text` and selects it), an arrow, code font, a `}` summary |
 | The small toolbar above a selected node | the same marks; **⋯** shows add sibling, image, switch side, move up / down, delete |
 | **Delete** | remove the branch and everything under it |
 | **← / →** | move to the parent (toward the centre) or a child (away from it); from the centre, to a main branch on that side |
 | **↑ / ↓** | move to the sibling above / below |
+| **↑** on a node with a side note, or click the note | select the note: **Enter** edits it, **Delete** removes it, **↓** goes back to the node |
 | **⌘Z** (canvas focused) | undo the last canvas change |
 | Drag with the **right mouse button** (or middle button, or hold **Space** and drag) | move around the whole canvas |
 | Pinch, or **⌘ + scroll wheel** | zoom in / out around the pointer; **−** / **符合** / **+** zoom around the middle |

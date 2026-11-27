@@ -470,12 +470,15 @@ function place(b, n, x, top, d, opening, side, parentLine = null) {
       if (i < n.chain.length - 1) { arrow(b, tx + fs * 0.25, cy, tx + fs * 1.35, color); tx += fs * 1.6; }
     });
   }
+  let noteBox = null;
   if (n.note) {
     const nfs = fs * 0.78, ny = btop + nfs * 0.95;
     const ax = left + w * (side > 0 ? 0.55 : 0.45), nx = ax + side * 46;
     b.stroke(quad([ax, base - fs * 0.85], [nx - side * 30, ny - nfs * 0.1], [nx - side * 8, ny - nfs * 0.3]), RED, 2);
     b.stroke([[nx - side * 20, ny - nfs * 0.45], [nx - side * 8, ny - nfs * 0.3], [nx - side * 18, ny - nfs * 0.05]], RED, 2);
     b.text(nx, ny, n.note, nfs, RED, side > 0 ? "start" : "end", n.line);
+    const nw = width(n.note, nfs);
+    noteBox = { x: side > 0 ? nx : nx - nw, y: ny - nfs * 0.9, w: nw, h: nfs * 1.15 };
   }
   let by, bh, bx = left, bw = w;
   if (n.img) {
@@ -488,7 +491,7 @@ function place(b, n, x, top, d, opening, side, parentLine = null) {
     if (n.u) desc = Math.max(desc, fs * 0.22 + 5);
     by = base - asc; bh = asc + desc;
   }
-  b.nodes.push({ line: n.line, x: bx, y: by, w: bw, h: bh, cy, side, depth: d, fs, topic: d === 0, img: !!n.img, parent: parentLine });
+  b.nodes.push({ line: n.line, x: bx, y: by, w: bw, h: bh, cy, side, depth: d, fs, topic: d === 0, img: !!n.img, parent: parentLine, note: noteBox });
   const outer = x + side * w;
   if (n.kids.length) {
     const kh = kidsHeight(n, d);
@@ -1008,8 +1011,8 @@ function revealLine(line) {
   const lh = parseFloat(getComputedStyle(src).lineHeight) || 22;
   src.scrollTop = Math.max(0, line * lh - src.clientHeight / 3);
 }
-let barMore = false;
-function select(line) { if (line !== sel) barMore = false; sel = line; drawOverlay(); if (line != null) revealLine(line); }
+let barMore = false, selNote = false; // selNote: the next Enter edits the side note, not the node text
+function select(line) { if (line !== sel) { barMore = false; selNote = false; } sel = line; drawOverlay(); if (line != null) revealLine(line); }
 function commit(ls, selLine, editLine, editRange) {
   undoStack.push(src.value); if (undoStack.length > 200) undoStack.shift();
   src.value = ls.join("\n");
@@ -1083,8 +1086,10 @@ const OPS = {
   },
   note(i) {
     const ls = lines();
-    if (!ls[i].includes(" >> ")) { ls[i] = ls[i].replace(/\s+$/, "") + "  >> 註解"; commit(ls, i, i, "註解"); }
-    else startEdit(i, "note");
+    if (!ls[i].includes(" >> ")) { ls[i] = ls[i].replace(/\s+$/, "") + "  >> " + NEW; commit(ls, i); }
+    else select(i);
+    selNote = true;
+    drawOverlay();
   },
   brace(i) {
     const ls = lines(), ind = indentOf(ls[i]);
@@ -1137,6 +1142,13 @@ const OPS = {
   up(i) { siblingSwap(i, -1); },
   down(i) { siblingSwap(i, 1); },
   edit(i) { startEdit(i, "all"); },
+  dropNote(i) {
+    const ls = lines(), k = ls[i].indexOf(" >> ");
+    if (k < 0) return;
+    ls[i] = ls[i].slice(0, k).replace(/\s+$/, "");
+    selNote = false;
+    commit(ls, i);
+  },
 };
 async function canvasInsertImages(files, i) {
   const list = [...files].filter(f => f.type.startsWith("image/"));
@@ -1166,6 +1178,7 @@ function editableText(line) {
 }
 function startEdit(line, range) {
   finishEdit(false);
+  selNote = range === "note"; // after editing a note, the note stays selected
   const r = rec(line);
   if (!r) return;
   if (r.root && r.line < 0) {
@@ -1268,6 +1281,7 @@ function drawOverlay() {
   const sr = sel != null ? current.b.nodes.find(r => r.line === sel) : null;
   if (hr && hr !== sr) { box(hr, "hoverbox"); if (hr.root) { plus(hr, -1); plus(hr, 1); } else plus(hr); }
   if (!sr) return;
+  if (selNote && sr.note) { box(sr.note, "selbox"); return; } // the side note is selected: Enter edits it, ↓ goes back
   box(sr, "selbox");
   if (sr.root) { plus(sr, -1); plus(sr, 1); } else plus(sr);
   if (editing) return;
@@ -1352,7 +1366,8 @@ function hit(ev) {
   const x = (ev.clientX - rect.left) / s - current.dx, y = (ev.clientY - rect.top) / s - current.dy;
   let best = null;
   for (const r of current.b.nodes) {
-    const pad = 10 / s;
+    const pad = 10 / s, nb = r.note;
+    if (nb && x >= nb.x - pad && x <= nb.x + nb.w + pad && y >= nb.y - pad && y <= nb.y + nb.h + pad) return Object.assign({ onNote: true }, r);
     if (x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad) {
       if (!best || r.w * r.h < best.w * best.h) best = r;
     }
@@ -1370,12 +1385,13 @@ wrap.addEventListener("click", ev => {
   const r = hit(ev);
   finishEdit(true);
   select(r ? r.line : null);
+  if (r && r.onNote) { selNote = true; drawOverlay(); }
   stage.focus({ preventScroll: true });
 });
 wrap.addEventListener("dblclick", ev => {
   if (ev.target.closest(".nodebar, .plus, .inline-edit")) return;
   const r = hit(ev);
-  if (r) { sel = r.line; startEdit(r.line, "all"); }
+  if (r) { sel = r.line; startEdit(r.line, r.onNote ? "note" : "all"); }
 });
 /* arrows walk the tree as drawn: toward the centre = parent, away = child, up / down = siblings */
 function navigate(r, k) {
@@ -1387,7 +1403,9 @@ function navigate(r, k) {
     if (r.root) to = near(kidsOf("root", dir));
     else if (dir === r.side) to = near(kidsOf(r.line));
     else to = r.parent === "root" ? nodes.find(n => n.root) : nodes.find(n => !n.root && n.line === r.parent);
-  } else if (!r.root) {
+  } else if (k === "ArrowUp" && r.note && !selNote) { selNote = true; drawOverlay(); return; }
+  else if (k === "ArrowDown" && selNote) { selNote = false; drawOverlay(); return; }
+  else if (!r.root) {
     const sibs = nodes.filter(n => !n.root && n.parent === r.parent && n.side === r.side).sort((a, b) => a.cy - b.cy);
     to = sibs[sibs.indexOf(r) + (k === "ArrowUp" ? -1 : 1)];
   }
@@ -1423,10 +1441,11 @@ stage.addEventListener("keydown", ev => {
   }
   if (k === "Tab") { ev.preventDefault(); OPS.child(sel); }
   else if (k === "Enter" && ev.shiftKey) { ev.preventDefault(); OPS.sibling(sel); }
-  else if (k === "Enter") { ev.preventDefault(); OPS.edit(sel); }
+  else if (k === "Enter") { ev.preventDefault(); if (selNote) startEdit(sel, "note"); else OPS.edit(sel); }
+  else if ((k === "Backspace" || k === "Delete") && selNote) { ev.preventDefault(); OPS.dropNote(sel); }
   else if (k === "Backspace" || k === "Delete") { ev.preventDefault(); OPS.remove(sel); }
   else if (k === "F2") { ev.preventDefault(); OPS.edit(sel); }
-  else if (k === "Escape") { select(null); }
+  else if (k === "Escape") { if (selNote) { selNote = false; drawOverlay(); } else select(null); }
   else if (!ev.metaKey && !ev.ctrlKey && !ev.altKey && QUICK[k]) { ev.preventDefault(); QUICK[k](sel); }
   else if (k.startsWith("Arrow")) { ev.preventDefault(); navigate(r, k); }
 });
