@@ -28,11 +28,15 @@ Requires macOS 12 or later, Apple silicon or Intel.
 |---|---|
 | Click **EOS** (the centre), press the left or right **+** | a new main branch on that side |
 | Click a branch, press its **+** (or **Tab**) | a child branch |
-| **Enter** on a selected branch | a sibling branch |
-| Double-click a node (or **F2**) | type its text in place; **Enter** to finish, **Tab** to finish and add a child |
-| The toolbar above a selected node | red text, wavy underline, bigger, side note, `}` summary, arrow chain, code font, image, move up / down, switch side, delete |
+| New branches from the canvas | are named `text` and stay selected; press **Enter** to rename |
+| **Shift+Enter** on a selected branch | a sibling branch |
+| **Shift+→ / Shift+←** | on the centre: a new main branch on that side; on a branch: a child, when the arrow points away from the centre |
+| Double-click a node (or **Enter** / **F2** when selected) | type its text in place; **Enter** to finish, **Tab** to finish and add a child |
+| Type a mark on a selected node: **!** **~** **+** **@** (or **>**) **-** **`** **}** | toggle red text, wavy underline, bigger; add a side note, an arrow, code font, a `}` summary |
+| The small toolbar above a selected node | the same marks; **⋯** shows add sibling, image, switch side, move up / down, delete |
 | **Delete** | remove the branch and everything under it |
-| **↑ / ↓** | select the previous / next node |
+| **← / →** | move to the parent (toward the centre) or a child (away from it); from the centre, to a main branch on that side |
+| **↑ / ↓** | move to the sibling above / below |
 | **⌘Z** (canvas focused) | undo the last canvas change |
 | Drag with the **right mouse button** (or middle button, or hold **Space** and drag) | move around the whole canvas |
 | Pinch, or **⌘ + scroll wheel** | zoom in / out around the pointer; **−** / **符合** / **+** zoom around the middle |
